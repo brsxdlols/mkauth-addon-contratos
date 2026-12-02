@@ -11,6 +11,7 @@ if command -v php >/dev/null 2>&1; then
     php "$REPOSITORY_DIR/scripts/test-attachments.php"
     php "$REPOSITORY_DIR/scripts/test-pdf-blank.php"
     php "$REPOSITORY_DIR/scripts/test-native-contract.php" "$REPOSITORY_DIR/addons/contratos/functions/native_contract_renderer.php"
+    php "$REPOSITORY_DIR/scripts/test-native-contract-modern.php" "$REPOSITORY_DIR/addons/contratos/functions/native_contract_renderer.php"
     find "$REPOSITORY_DIR/addons/contratos" "$REPOSITORY_DIR/installers" \
         -type f -name '*.php' -exec php -l {} \; >/dev/null
 fi

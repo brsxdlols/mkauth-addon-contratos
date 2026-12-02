@@ -48,8 +48,20 @@ if (!function_exists('mka_native_contract_render')) {
     function mka_native_contract_render_utf8($db, $login, $template) {
         // This public method is the expansion entry used by native gera_contrato.hhvm.
         // Fail closed on unsupported releases instead of guessing other obfuscated methods.
-        $method = 'FAUKHKHMMAMMKMUMMMUMHKTMUKTMTAMMT';
-        if (!class_exists('MKAC_VARS') || !method_exists('MKAC_VARS', $method)) {
+        // Native addon requests do not preload the classes used by gera_contrato.
+        foreach (array('data'=>'MKAC_DATA','formatacao'=>'MKAC_FORMATACAO','provedor'=>'MKAC_PROVEDOR','cliente'=>'MKAC_CLIENTE','plano'=>'MKAC_PLANO','vars'=>'MKAC_VARS') as $file=>$class) {
+            if (class_exists($class, false)) continue;
+            foreach (array('classes','libs') as $layout) {
+                $native='/opt/mk-auth/'.$layout.'/'.$file.'.class';
+                if (is_file($native) && is_readable($native)) { require_once $native; break; }
+            }
+        }
+        $method = null;
+        // Verified native expansion entry points; never call an arbitrary method.
+        foreach (array('FAUKHKHMMAMMKMUMMMUMHKTMUKTMTAMMT','FKTMAKTMKKHMKKUATMAMTKMKAKHAKAHAK') as $candidate) {
+            if (method_exists('MKAC_VARS',$candidate)) { $method=$candidate; break; }
+        }
+        if ($method === null) {
             throw new RuntimeException('Gerador de variáveis nativo indisponível nesta versão do MK-Auth.');
         }
         $template = mka_native_contract_utf8($template);
@@ -89,3 +101,4 @@ if (!function_exists('mka_native_contract_render')) {
         }
     }
 }
+
