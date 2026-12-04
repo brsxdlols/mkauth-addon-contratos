@@ -4,6 +4,7 @@
 if (!defined('VERSAO2UPDATE') && is_file('/opt/mk-auth/include/configure.php')) {
     require_once '/opt/mk-auth/include/configure.php';
 }
+require_once __DIR__.'/native_contract_engine.php';
 if (!function_exists('mka_native_contract_render')) {
     function mka_native_contract_utf8($value) {
         $value = (string) $value;
@@ -56,14 +57,7 @@ if (!function_exists('mka_native_contract_render')) {
                 if (is_file($native) && is_readable($native)) { require_once $native; break; }
             }
         }
-        $method = null;
-        // Verified native expansion entry points; never call an arbitrary method.
-        foreach (array('FAUKHKHMMAMMKMUMMMUMHKTMUKTMTAMMT','FKTMAKTMKKHMKKUATMAMTKMKAKHAKAHAK') as $candidate) {
-            if (method_exists('MKAC_VARS',$candidate)) { $method=$candidate; break; }
-        }
-        if ($method === null) {
-            throw new RuntimeException('Gerador de variáveis nativo indisponível nesta versão do MK-Auth.');
-        }
+        $method = mka_contract_native_method();
         $template = mka_native_contract_utf8($template);
         $replacements = array();
         foreach (array('produtos', 'servicos', 'equipamentos') as $kind) {

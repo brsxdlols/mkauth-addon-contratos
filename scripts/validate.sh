@@ -8,6 +8,7 @@ for script in "$REPOSITORY_DIR"/installers/*.sh "$REPOSITORY_DIR"/scripts/*.sh; 
 done
 
 if command -v php >/dev/null 2>&1; then
+    php "$REPOSITORY_DIR/scripts/test-contract-engine.php" "$REPOSITORY_DIR/addons/contratos/functions/native_contract_engine.php"
     php "$REPOSITORY_DIR/scripts/test-attachments.php"
     php "$REPOSITORY_DIR/scripts/test-pdf-blank.php"
     php "$REPOSITORY_DIR/scripts/test-native-contract.php" "$REPOSITORY_DIR/addons/contratos/functions/native_contract_renderer.php"
@@ -24,14 +25,14 @@ do
     grep -q '%nomecliente%' "$model"
     grep -q '%cpfcliente%' "$model"
     grep -q '%provedorcidade%' "$model"
-    grep -q 'Razão Social: %provedornome%' "$model"
+    grep -q 'RazÃ£o Social: %provedornome%' "$model"
     grep -q 'CNPJ: %provedorcnpj%' "$model"
     grep -q 'Produtos: <strong>%produtos%</strong>' "$model"
-    ! grep -q 'Razão Social: %provedorcnpj%' "$model"
+    ! grep -q 'RazÃ£o Social: %provedorcnpj%' "$model"
 done
 
 grep -q 'MKAUTH-CONTRATOS-MENU-BEGIN' "$REPOSITORY_DIR/installers/update-addon-js.php"
-grep -q 'CONTRATO DE PRESTAÇÃO DE SERVIÇOS DE INTERNET COM FIDELIDADE DE 1 ANO' \
+grep -q 'CONTRATO DE PRESTAÃ‡ÃƒO DE SERVIÃ‡OS DE INTERNET COM FIDELIDADE DE 1 ANO' \
     "$REPOSITORY_DIR/installers/seed-contracts-lib.php"
 grep -q "/opt/mk-auth/mkfiles" \
     "$REPOSITORY_DIR/addons/contratos/upload_assinatura_provedor.php"
