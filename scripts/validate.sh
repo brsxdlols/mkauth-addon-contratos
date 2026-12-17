@@ -12,6 +12,7 @@ if command -v php >/dev/null 2>&1; then
     php "$REPOSITORY_DIR/scripts/test-attachments.php"
     php "$REPOSITORY_DIR/scripts/test-pdf-blank.php"
     php "$REPOSITORY_DIR/scripts/test-installation-selection.php"
+    php "$REPOSITORY_DIR/scripts/test-admin-contract-scope.php"
     php "$REPOSITORY_DIR/scripts/test-document-upload.php"
     php "$REPOSITORY_DIR/scripts/test-native-contract.php" "$REPOSITORY_DIR/addons/contratos/functions/native_contract_renderer.php"
     php "$REPOSITORY_DIR/scripts/test-native-contract-modern.php" "$REPOSITORY_DIR/addons/contratos/functions/native_contract_renderer.php"

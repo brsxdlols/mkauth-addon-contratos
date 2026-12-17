@@ -30,7 +30,7 @@ function contratos_admin_bootstrap() {
 function contratos_admin_scope($db) {
     $operator = (string) ($_SESSION['MKA_Usuario'] ?? ($_SESSION['MM_Usuario'] ?? ''));
     if ($operator === '') throw new DomainException('Acesso administrativo necessário.', 403);
-    $permission=$db->prepare("SELECT permissao FROM sis_perm WHERE usuario=? AND nome='perm_numClientes' AND permissao='sim' LIMIT 1");
+    $permission=$db->prepare("SELECT permissao FROM sis_perm WHERE usuario=? AND nome='perm_clientes' AND permissao='sim' LIMIT 1");
     if(!$permission)throw new RuntimeException('Native permission unavailable');
     $permission->bind_param('s',$operator);$permission->execute();$allowed=$permission->get_result()->fetch_assoc();$permission->close();
     if(!$allowed)throw new DomainException('Sem permissão para consultar clientes.',403);
