@@ -13,7 +13,13 @@ function contratos_store_signed_pdf($temporaryUpload,$size,$uuid,$base,$history,
     $root=realpath($base);if(!$root||!is_dir($root))throw new RuntimeException('Storage unavailable');
     $directory=$root.'/'.$uuid;
     if(is_link($directory))throw new RuntimeException('Storage symlink refused');
-    if(!is_dir($directory)&&!@mkdir($directory,0770))throw new RuntimeException('Storage directory unavailable');
+    if(!is_dir($directory)){
+        $created=@mkdir($directory,0770);
+        clearstatcache(true,$directory);
+        // Another request can create the same directory before taking the shared lock.
+        if(!$created&&!is_dir($directory))throw new RuntimeException('Storage directory unavailable');
+    }
+    if(is_link($directory))throw new RuntimeException('Storage symlink refused');
     if(dirname(realpath($directory))!==$root)throw new RuntimeException('Invalid storage boundary');
     $lockPath=$directory.'/.anexo.lock';
     if(is_link($lockPath))throw new RuntimeException('Storage lock symlink refused');
