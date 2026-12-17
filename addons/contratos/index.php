@@ -73,15 +73,7 @@ include __DIR__.'/functions/dados_index.php';
                     <i class="bi-file-earmark-text"></i>
                     <?php echo htmlspecialchars($Manifest->{'name'}, ENT_QUOTES, 'UTF-8'); ?>
                 </h1>
-                <div class="addon-meta">
-                    <span class="addon-version">
-                        <i class="bi-tag"></i> v<?php echo htmlspecialchars($Manifest->{'version'}, ENT_QUOTES, 'UTF-8'); ?>
-                    </span>
-                    <span class="addon-separator">•</span>
-                    <span class="addon-author">
-                        <i class="bi-person-circle"></i> <?php echo htmlspecialchars($Manifest->{'author'}, ENT_QUOTES, 'UTF-8'); ?>
-                    </span>
-                </div>
+
             </div>
         </div>
         
