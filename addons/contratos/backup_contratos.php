@@ -1,78 +1,11 @@
 <?php
-// Iniciar sessão
-session_name('mka');
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
-
-// Conexão direta com banco
-$host = "127.0.0.1";
-$user = "root";
-$pass = "vertrigo";
-$db = "mkradius";
-
-$conecta = mysqli_connect($host, $user, $pass, $db);
-mysqli_set_charset($conecta, "utf8");
-
-if (mysqli_connect_errno()) {
-    die('<!DOCTYPE html>
-    <html lang="pt-BR">
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Erro de Conexão</title>
-        <style>
-            * { margin: 0; padding: 0; box-sizing: border-box; }
-            body {
-                font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-                min-height: 100vh;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                padding: 20px;
-            }
-            .error-container {
-                background: white;
-                border-radius: 16px;
-                box-shadow: 0 20px 60px rgba(0,0,0,0.3);
-                padding: 40px;
-                text-align: center;
-                max-width: 500px;
-            }
-            .error-icon { font-size: 64px; margin-bottom: 20px; }
-            h1 { font-size: 24px; color: #333; margin-bottom: 10px; }
-            p { color: #666; margin-bottom: 30px; line-height: 1.6; }
-            .btn {
-                display: inline-block;
-                padding: 12px 30px;
-                background: linear-gradient(135deg, #209cee 0%, #23d160 100%);
-                color: white;
-                text-decoration: none;
-                border-radius: 8px;
-                font-weight: 600;
-                transition: transform 0.3s;
-            }
-            .btn:hover { transform: translateY(-2px); }
-        </style>
-    </head>
-    <body>
-        <div class="error-container">
-            <div class="error-icon">❌</div>
-            <h1>Erro de Conexão</h1>
-            <p>Não foi possível conectar ao banco de dados.</p>
-            <a href="index.php" class="btn">Voltar</a>
-        </div>
-    </body>
-    </html>
-    ');
-}
-
-// Definir diretório dos contratos
-define('CONTRATOS_DIR', '/opt/mk-auth/admin/arquivos/');
+require_once __DIR__.'/functions/admin_access.php';contratos_admin_bootstrap();
+require __DIR__.'/database/conexao.php';require_once __DIR__.'/functions/installation_selection.php';
+$downloadGroups=contratos_admin_scope($conecta);
+if(session_status()===PHP_SESSION_ACTIVE)session_write_close();
 
 // Buscar todos os clientes com contratos
-$sql = "SELECT c.nome AS nome_cliente, c.contrato, c.uuid_cliente, sc.nome AS nome_contrato
+$sql = "SELECT c.nome AS nome_cliente, c.contrato, c.uuid_cliente, c.grupo, sc.nome AS nome_contrato
         FROM sis_cliente c
         LEFT JOIN sis_contrato sc ON c.contrato = sc.codigo
         WHERE c.cli_ativado = 's'
@@ -137,7 +70,7 @@ if (!$resultado) {
             <div class="error-icon">❌</div>
             <h1>Erro ao Buscar Contratos</h1>
             <p>Ocorreu um erro ao executar a consulta no banco de dados.</p>
-            <div class="error-details">' . htmlspecialchars($conecta->error, ENT_QUOTES, 'UTF-8') . '</div>
+            <div class="error-details">' . 'Consulte o log privado do servidor.' . '</div>
             <a href="index.php" class="btn">Voltar</a>
         </div>
     </body>
@@ -356,11 +289,12 @@ $contratos = [];
 $totalContratos = 0;
 
 while ($row = $resultado->fetch_assoc()) {
+    if(!contratos_admin_client_allowed($row,$downloadGroups)||!contratos_uuid_valid((string)$row['uuid_cliente']))continue;
     // Caminho da pasta do cliente onde o PDF deve ser buscado
     $pastaContrato = CONTRATOS_DIR . $row['uuid_cliente'] . "/";
 
     // Busca arquivos que começam com 'contrato_' e terminam com '.pdf'
-    $arquivos = glob($pastaContrato . "contrato_*.{pdf,jpg,png}", GLOB_BRACE);
+    $arquivos = contratos_existing_documents(CONTRATOS_DIR,(string)$row['uuid_cliente']);
 
     // Verifica se foram encontrados arquivos
     if (!empty($arquivos)) {

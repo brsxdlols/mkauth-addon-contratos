@@ -1,10 +1,6 @@
 <?php
-require_once 'addons.class.php';
-session_name('mka');
-session_start();
-if (empty($_SESSION['mka_logado']) && empty($_SESSION['MKA_Logado'])) {
-    http_response_code(403); exit('Acesso negado.');
-}
+require_once __DIR__.'/functions/admin_access.php';
+contratos_admin_bootstrap();
 require_once 'config.php';
 $base = realpath(CONTRATOS_DIR);
 $input = (string) ($_POST['file'] ?? $_GET['file'] ?? '');
@@ -13,13 +9,18 @@ if (!$base || !$file || !is_file($file) || strpos($file, $base . DIRECTORY_SEPAR
     dirname(dirname($file)) !== $base || !preg_match('/^contrato_[a-zA-Z0-9_-]+\.(pdf|jpg|png)$/', basename($file))) {
     http_response_code(400); exit('Documento inválido ou não encontrado.');
 }
+require __DIR__.'/database/conexao.php';
+contratos_admin_assert_client($conecta,basename(dirname($file)));
 if (empty($_SESSION['contratos_delete_csrf'])) $_SESSION['contratos_delete_csrf'] = bin2hex(random_bytes(32));
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!hash_equals($_SESSION['contratos_delete_csrf'], (string) ($_POST['csrf'] ?? '')) ||
         ($_POST['confirmar'] ?? '') !== 'sim') {
         http_response_code(403); exit('Confirmação inválida. Reabra a página.');
     }
+    $lockPath=dirname($file).'/.anexo.lock';if(is_link($lockPath)){http_response_code(503);exit('Bloqueio indisponível.');}
+    $lock=fopen($lockPath,'c');if(!$lock||!flock($lock,LOCK_EX|LOCK_NB)){http_response_code(503);exit('Outro envio está em andamento.');}
     if (!unlink($file)) { http_response_code(500); exit('Falha ao excluir o documento. Tente novamente.'); }
+    flock($lock,LOCK_UN);fclose($lock);require_once __DIR__.'/functions/contract_catalog.php';contratos_catalog_invalidate();
     header('Location: index.php'); exit;
 }
 function deleteEscape($value) { return htmlspecialchars($value, ENT_QUOTES, 'UTF-8'); }

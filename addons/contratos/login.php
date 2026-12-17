@@ -1,4 +1,10 @@
-<?php 
+<?php
+require_once __DIR__.'/functions/public_access.php';
+contratos_public_start();
+$publicCsrf=$_SESSION['contratos_public_csrf'];
+session_write_close();
+header('Cache-Control: no-store');
+
     // Obtem informações do Provedor
     require 'functions/dados_login.php'; 
 
@@ -29,7 +35,8 @@
 
         <h4>Por favor, informe o CPF ou CNPJ!</h4>
 
-        <form action="boas_vindas.php" method="GET">
+        <form action="escolher_instalacao.php" method="POST">
+            <input type="hidden" name="csrf" value="<?= htmlspecialchars($publicCsrf,ENT_QUOTES,'UTF-8') ?>">
             <input type="text" id="cpf_cnpj" name="cpf_cnpj" required oninput="applyCpfCnpjMask(this)">
             <button type="submit">Enviar</button>
         </form>

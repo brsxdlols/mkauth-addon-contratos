@@ -144,12 +144,19 @@ chmod 0644 "$ADDON_JS"
 log "modelos e documentos existentes preservados; provisionamento inicial somente quando seguro"
 
 log "ajustando diretorios de PDFs e da assinatura"
-mkdir -p "$STORAGE_DIR"
-chown www-data:www-data "$STORAGE_DIR"
-chmod 0777 "$STORAGE_DIR"
-mkdir -p "$SIGNATURE_DIR" "$SIGNATURE_BACKUP_DIR"
+# Existing native storage/branding directories retain their owner and mode.
+if [ ! -d "$STORAGE_DIR" ]; then
+    mkdir -p "$STORAGE_DIR"
+    chown www-data:www-data "$STORAGE_DIR"
+    chmod 0770 "$STORAGE_DIR"
+fi
+if [ ! -d "$SIGNATURE_DIR" ]; then
+    mkdir -p "$SIGNATURE_DIR"
+    chown www-data:www-data "$SIGNATURE_DIR"
+    chmod 0770 "$SIGNATURE_DIR"
+fi
+mkdir -p "$SIGNATURE_BACKUP_DIR"
 chown www-data:www-data "$SIGNATURE_BACKUP_DIR"
-chmod 0777 "$SIGNATURE_DIR"
 chmod 0700 "$SIGNATURE_BACKUP_DIR"
 mkdir -p "$TARGET_DIR/logs"
 chown -R www-data:www-data "$TARGET_DIR/logs"

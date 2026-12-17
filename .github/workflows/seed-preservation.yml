@@ -31,3 +31,10 @@ jobs:
           TEST_SQL_USER: root
           TEST_SQL_PASSWORD: fixture-only-password
           TEST_SQL_PORT: '33306'
+      - run: php scripts/test-multicadastro-sql.php
+        env:
+          TEST_SQL_HOST: 127.0.0.1
+          TEST_SQL_USER: root
+          TEST_SQL_PASSWORD: fixture-only-password
+          TEST_SQL_PORT: '33306'
+      - run: sudo sh scripts/test-preserve-installer.sh

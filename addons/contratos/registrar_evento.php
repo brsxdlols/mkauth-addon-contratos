@@ -1,28 +1,19 @@
 <?php
-header('Content-Type: application/json; charset=utf-8');
-
-$allowed = array('page_ready', 'signature_saved', 'camera_ready', 'selfie_ready', 'pdf_started', 'pdf_ready', 'upload_started', 'upload_failed');
-$event = trim((string) ($_POST['event'] ?? ''));
-$uuid = trim((string) ($_POST['uuid'] ?? ''));
-$detail = trim((string) ($_POST['detail'] ?? ''));
-
-if (!in_array($event, $allowed, true) || !preg_match('/^[A-Za-z0-9._-]{1,80}$/', $uuid)) {
-    http_response_code(400);
-    echo json_encode(array('status' => 'error'));
-    exit;
-}
-
-$logDir = __DIR__ . '/logs';
-if (!is_dir($logDir)) {
-    @mkdir($logDir, 0775, true);
-}
-$entry = array(
-    'time' => date('c'),
-    'event' => $event,
-    'uuid' => $uuid,
-    'ip' => $_SERVER['REMOTE_ADDR'] ?? '',
-    'ua' => substr((string) ($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 350),
-    'detail' => substr($detail, 0, 350),
-);
-$ok = @file_put_contents($logDir . '/signing.log', json_encode($entry, JSON_UNESCAPED_UNICODE) . PHP_EOL, FILE_APPEND | LOCK_EX);
-echo json_encode(array('status' => $ok === false ? 'error' : 'success'));
+require_once __DIR__.'/functions/public_access.php';
+header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store');
+try{
+ if(($_SERVER['REQUEST_METHOD']??'GET')!=='POST'){http_response_code(405);exit;}
+ contratos_public_csrf_check($_POST['csrf']??'');
+ $grant=contratos_public_authorization((string)($_POST['bf_selecao']??''));
+ if(!hash_equals((string)$grant['uuid'],(string)($_POST['uuid']??'')))throw new DomainException('Seleção inválida.',403);
+ $event=(string)($_POST['event']??'');
+ if(!in_array($event,array('page_ready','signature_saved','camera_ready','selfie_ready','pdf_started','pdf_ready','upload_started','upload_failed'),true))throw new DomainException('Evento inválido.',400);
+ session_write_close();
+ $directory=__DIR__.'/logs';if(!is_dir($directory))@mkdir($directory,0770,true);
+ $path=$directory.'/signing.log';if(is_link($path))throw new RuntimeException('Invalid log');
+ $lock=@fopen($directory.'/.signing.lock','c');if(!$lock||!flock($lock,LOCK_EX|LOCK_NB)){http_response_code(503);exit;}
+ try{if(is_file($path)&&filesize($path)>2*1024*1024){if(is_file($path.'.2'))@unlink($path.'.2');if(is_file($path.'.1'))@rename($path.'.1',$path.'.2');@rename($path,$path.'.1');}
+ $ok=file_put_contents($path,json_encode(array('time'=>date('c'),'event'=>$event)).PHP_EOL,FILE_APPEND)!==false;@chmod($path,0600);
+ }finally{flock($lock,LOCK_UN);fclose($lock);}
+ echo json_encode(array('status'=>$ok?'success':'error'));
+}catch(Throwable $error){contratos_public_error($error,true);}

@@ -1,15 +1,14 @@
 <?php
-require_once 'addons.class.php';
-session_name('mka');
-session_start();
-if (empty($_SESSION['mka_logado']) && empty($_SESSION['MKA_Logado'])) { http_response_code(403); exit('Acesso negado.'); }
+require_once __DIR__.'/functions/admin_access.php';
+contratos_admin_bootstrap();
 require 'database/conexao.php';
 require_once 'functions/contract_history.php';
 require_once 'functions/attachments.php';
-contratos_attachment_schema($conecta);
+require_once __DIR__.'/functions/installation_selection.php';
 if (empty($_SESSION['contratos_anexo_csrf'])) $_SESSION['contratos_anexo_csrf'] = bin2hex(random_bytes(32));
 $uuid = (string) ($_GET['uuid'] ?? '');
-if (!preg_match('/^[a-zA-Z0-9-]{1,64}$/', $uuid)) { http_response_code(400); exit('Cliente inválido.'); }
+$authorizedClient=contratos_admin_assert_client($conecta,$uuid);
+if (!contratos_uuid_valid($uuid)) { http_response_code(400); exit('Cliente inválido.'); }
 $stmt = $conecta->prepare("SELECT nome FROM sis_cliente WHERE uuid_cliente=? AND cli_ativado='s' LIMIT 1");
 $stmt->bind_param('s', $uuid); $stmt->execute();
 $client = $stmt->get_result()->fetch_assoc();
@@ -30,11 +29,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $ext = contratos_attachment_type($file['tmp_name']);
         $dir = rtrim(CONTRATOS_DIR, '/').'/'.$uuid;
         if (!is_dir($dir) && !mkdir($dir, 0775, true)) throw new RuntimeException('Não foi possível criar a pasta.');
+        if(is_link($dir)||dirname(realpath($dir))!==realpath(CONTRATOS_DIR)||is_link($dir.'/.anexo.lock'))throw new RuntimeException('Diretório indisponível.');
         $lock = fopen($dir.'/.anexo.lock', 'c');
-        if (!$lock || !flock($lock, LOCK_EX)) throw new RuntimeException('Não foi possível bloquear o envio.');
-        foreach (array('pdf','jpg','png') as $suffix) {
-            if (glob($dir.'/contrato_*.'.$suffix)) throw new RuntimeException('Este cliente já possui contrato. O documento existente foi preservado.');
-        }
+        if (!$lock || !flock($lock, LOCK_EX | LOCK_NB)) throw new RuntimeException('Não foi possível bloquear o envio.');
+        if(contratos_existing_documents(CONTRATOS_DIR,$uuid)||file_exists($dir.'/.contrato-history-pending.php'))throw new RuntimeException('Este cadastro já possui documento ou envio pendente. O conteúdo existente foi preservado.');
         $filename = 'contrato_anexo_'.bin2hex(random_bytes(12)).'.'.$ext;
         $target = $dir.'/'.$filename;
         if (!move_uploaded_file($file['tmp_name'], $target)) throw new RuntimeException('Não foi possível salvar o arquivo.');
@@ -52,7 +50,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } finally {
         if ($lock) { flock($lock, LOCK_UN); fclose($lock); }
     }
-    if ($saved) { header('Location: index.php?busca='.rawurlencode($client['nome'])); exit; }
+    if ($saved) { require_once __DIR__.'/functions/contract_catalog.php';contratos_catalog_invalidate();header('Location: index.php?busca='.rawurlencode($client['nome'])); exit; }
 }
 ?>
 <!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">

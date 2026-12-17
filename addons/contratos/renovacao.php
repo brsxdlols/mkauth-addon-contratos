@@ -1,21 +1,15 @@
 <?php
-require_once 'addons.class.php';
-session_name('mka');
-if (!isset($_SESSION)) {
-    session_start();
-}
-if (empty($_SESSION['mka_logado']) && empty($_SESSION['MKA_Logado'])) {
-    http_response_code(403);
-    exit('Acesso negado.');
-}
-
+require_once __DIR__.'/functions/admin_access.php';
+contratos_admin_bootstrap();
 require 'database/conexao.php';
 require_once 'functions/contract_history.php';
-contratos_ensure_history_schema($conecta);
 
 $uuid = trim((string) ($_REQUEST['uuid'] ?? ''));
 $login = trim((string) ($_REQUEST['login'] ?? ''));
 $nome = trim((string) ($_REQUEST['nome'] ?? $login));
+$authorizedClient=contratos_admin_assert_client($conecta,$uuid);$login=$authorizedClient['login'];$nome=$authorizedClient['nome'];
+if(empty($_SESSION['contratos_renew_csrf']))$_SESSION['contratos_renew_csrf']=bin2hex(random_bytes(32));
+$renewCsrf=$_SESSION['contratos_renew_csrf'];
 $message = '';
 $messageType = 'success';
 
@@ -32,6 +26,7 @@ if (!$modelValid) {
     exit('PDF pendente: vincule o modelo correto, revise o PDF existente e solicite nova assinatura. Renovar a vigência não corrige um documento sem texto.');
 }
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if(!hash_equals($renewCsrf,(string)($_POST['csrf']??''))){http_response_code(403);exit('Sessão expirada. Reabra a renovação.');}
     $duration = (int) ($_POST['duration_months'] ?? 12);
     $startDate = trim((string) ($_POST['start_date'] ?? date('Y-m-d')));
     $user = !empty($_SESSION['MKA_Usuario']) ? $_SESSION['MKA_Usuario'] : ($_SESSION['MM_Usuario'] ?? 'sistema');
@@ -39,6 +34,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $message = 'Não foi possível identificar o cliente.';
         $messageType = 'error';
     } elseif (contratos_save_history($conecta, $uuid, $login, $duration, $user, $startDate, 'Renovado pelo addon Controle de Contratos.')) {
+        require_once __DIR__.'/functions/contract_catalog.php';contratos_catalog_invalidate();
         $message = 'Vigência renovada com sucesso.';
     } else {
         $message = 'Não foi possível salvar a renovação.';
@@ -75,7 +71,7 @@ $conecta->close();
             <div class="field"><span>Início atual</span><strong><?= $currentStart ? date('d/m/Y', strtotime($currentStart)) : '--' ?></strong></div>
             <div class="field"><span>Vencimento atual</span><strong><?= $currentEnd ? date('d/m/Y', strtotime($currentEnd)) : '--' ?></strong></div>
         </div>
-        <form method="post">
+        <form method="post"><input type="hidden" name="csrf" value="<?= contratos_escape($renewCsrf) ?>">
             <input type="hidden" name="uuid" value="<?= contratos_escape($uuid) ?>"><input type="hidden" name="login" value="<?= contratos_escape($login) ?>"><input type="hidden" name="nome" value="<?= contratos_escape($nome) ?>">
             <div class="grid">
                 <label class="field"><span>Nova vigência começa em</span><input type="date" name="start_date" value="<?= date('Y-m-d') ?>" required></label>

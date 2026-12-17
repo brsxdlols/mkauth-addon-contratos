@@ -21,7 +21,7 @@ function userData(name) {
 function registrarEvento(eventName, detail) {
     const uuid = userData('uuid');
     if (!uuid) return;
-    const body = new URLSearchParams({event: eventName, uuid: uuid, detail: detail || ''});
+    const body = new URLSearchParams({event: eventName, uuid: uuid, detail: detail || '', bf_selecao:userData('bf-selecao'), csrf:userData('csrf')});
     if (navigator.sendBeacon) {
         navigator.sendBeacon('registrar_evento.php', body);
         return;
@@ -308,11 +308,22 @@ function aguardarImagens(source) {
 
 async function enviarPDF(pdfBlob, uuid, nome) {
     const formData = new FormData();
+
+    const bfSelecao =
+        document.getElementById('user-data')
+        .dataset.bfSelecao || '';
+
+    if (bfSelecao) {
+        formData.append('bf_selecao', bfSelecao);
+    }
+
+    formData.append('csrf', userData('csrf'));
+    formData.append('uuid', uuid);
     formData.append('arquivo', pdfBlob, `${uuid}.pdf`);
     const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
     const timeout = setTimeout(() => { if (controller) controller.abort(); }, 120000);
     try {
-        const response = await fetch(`upload.php?uuid=${encodeURIComponent(uuid)}&nome=${encodeURIComponent(nome)}`, {
+        const response = await fetch('upload.php', {
             method: 'POST', body: formData, credentials: 'same-origin',
             signal: controller ? controller.signal : undefined,
         });

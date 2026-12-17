@@ -35,6 +35,8 @@ class ContractFixtureDb {
     function set_charset($charset) { $this->charset=$charset; return true; }
     function prepare($sql) { $this->queries++; return new ContractFixtureStmt($this,$sql); }
 }
+// Keep rendering fixtures independent of an installed production engine.
+function mka_contract_native_method(){return 'FKTMAKTMKKHMKKUATMAMTKMKAKHAKAHAK';}
 require $argv[1];
 function check($condition, $label) { if (!$condition) throw new Exception($label); }
 $db=new ContractFixtureDb(); $GLOBALS['LOADMYSQL']='original';

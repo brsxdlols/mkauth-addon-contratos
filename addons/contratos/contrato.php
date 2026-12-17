@@ -1,6 +1,7 @@
 <?php
-    // pega dados do contrato
-    require 'functions/dados_contrato.php';
+    require __DIR__.'/functions/dados_contrato.php';
+    header('Cache-Control: no-store');
+    header('Referrer-Policy: no-referrer');
     // Use the server timezone, not an implicit Manaus/browser timezone.
     $serverTimezone = trim((string) @file_get_contents('/etc/timezone'));
     if (!in_array($serverTimezone, DateTimeZone::listIdentifiers(), true)) {
@@ -13,7 +14,8 @@
         $texto_contrato = mka_native_contract_render($conecta, $login, $texto_contrato);
     } catch (Throwable $error) {
         http_response_code(422);
-        echo '<meta charset="utf-8"><p>Não foi possível preparar o contrato. '.htmlspecialchars($error->getMessage(), ENT_QUOTES, 'UTF-8').'</p>';
+        error_log('[contratos] render failure: '.get_class($error));
+        echo '<meta charset="utf-8"><p>Não foi possível preparar o contrato. Tente novamente ou entre em contato com o provedor.</p>';
         exit;
     }
 
@@ -153,7 +155,10 @@
         </div>
     </div>
 
-    <div id="user-data" data-uuid="<?php echo trim($uuid_cliente); ?>" data-nome="<?php echo $nome; ?>" style="display:none;"></div>
+    <div id="user-data"
+    data-bf-selecao="<?= htmlspecialchars(
+        $bfMultiToken, ENT_QUOTES, 'UTF-8'
+    ) ?>"  data-csrf="<?= htmlspecialchars($publicCsrf,ENT_QUOTES,'UTF-8') ?>" data-uuid="<?= htmlspecialchars($uuid_cliente,ENT_QUOTES,'UTF-8') ?>" data-nome="<?= htmlspecialchars($nome,ENT_QUOTES,'UTF-8') ?>" style="display:none;"></div>
 
     <div id="pdfProgress" class="pdf-progress" hidden>
         <div class="pdf-progress-card"><span class="pdf-spinner"></span><strong id="pdfProgressTitle">Preparando contrato...</strong><small id="pdfProgressDetail">Não feche esta página.</small></div>

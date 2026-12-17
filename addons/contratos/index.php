@@ -1,11 +1,7 @@
 <?php
-// INCLUE FUNCOES DE ADDONS -----------------------------------------------------------------------
-require_once 'addons.class.php';
-
-session_name('mka'); session_start();
-if (empty($_SESSION['mka_logado']) && empty($_SESSION['MKA_Logado']))
-    exit(header("Location: ../../")
-);
+require_once __DIR__.'/functions/admin_access.php';
+contratos_admin_bootstrap();
+if(!isset($Manifest)||!is_object($Manifest))$Manifest=json_decode(file_get_contents(__DIR__.'/manifest.json'));
 
 // Processar o upload pela mesma entrada autenticada que renderiza o addon.
 // Isso preserva o bootstrap e a sessão do MK Auth em todas as instalações.
@@ -15,19 +11,6 @@ if (
 ) {
     require __DIR__ . '/upload_assinatura_provedor.php';
 }
-
-// Verificar permissões antes de carregar a página
-require_once 'functions/verificar_apparmor.php';
-$diagnostico = verificarAppArmor();
-
-// Se houver problema de permissões, redirecionar para diagnóstico
-if (!$diagnostico['ok']) {
-    header('Location: diagnostico.php');
-    exit;
-}
-
-// Incluir dados do index
-include 'functions/dados_index.php';
 
 // O MK Auth mantém CSS e JavaScript em cache por longos períodos.
 // Versionar as URLs impede que HTML novo seja combinado com assets antigos.
@@ -47,6 +30,19 @@ $assinaturaProvedorExiste = is_file($assinaturaProvedorPath);
 $assinaturaProvedorVersao = $assinaturaProvedorExiste ? (string) filemtime($assinaturaProvedorPath) : '';
 $assinaturaFlash = $_SESSION['contratos_assinatura_flash'] ?? null;
 unset($_SESSION['contratos_assinatura_flash']);
+if(session_status()===PHP_SESSION_ACTIVE)session_write_close();
+// Verificar permissões antes de carregar a página
+require_once 'functions/verificar_apparmor.php';
+$diagnostico = verificarAppArmor();
+
+// Se houver problema de permissões, redirecionar para diagnóstico
+if (!$diagnostico['ok']) {
+    header('Location: diagnostico.php');
+    exit;
+}
+
+
+include __DIR__.'/functions/dados_index.php';
 ?>
 <!DOCTYPE html>
 <html lang="pt-BR" class="has-navbar-fixed-top">
@@ -149,7 +145,7 @@ unset($_SESSION['contratos_assinatura_flash']);
 
         <?php if (!empty($resumoContratos['pending'])): ?>
         <div role="alert" style="padding:16px;background:#fff3cd;color:#854d0e;margin-bottom:16px;border-radius:12px">
-            <?= (int) $resumoContratos['pending'] ?> PDF(s) com modelo ausente no cadastro. Revise o documento, vincule o modelo correto e solicite nova assinatura. O PDF existente foi preservado.
+            <?= (int) $resumoContratos['pending'] ?> documento(s) pendente(s) de revisão. Os documentos existentes foram preservados.
         </div>
         <?php endif; ?>
         <div class="contract-alerts" aria-label="Resumo dos contratos">
@@ -186,7 +182,7 @@ unset($_SESSION['contratos_assinatura_flash']);
         <div class="actions-bar">
             <div class="filter-container">
                 <label for="filterSelect">Filtrar por:</label>
-                <select id="filterSelect" onchange="filterTable()">
+                <select id="filterSelect" onchange="filterTable()" aria-label="Situação do contrato">
                     <option value="todos">Todos os Contratos</option>
                     <option value="active">Contratos Ativos</option>
                     <option value="warning">Prestes a Vencer (60 dias)</option>
@@ -195,7 +191,8 @@ unset($_SESSION['contratos_assinatura_flash']);
             </div>
 
             <div class="search-container">
-                <input type="text" id="searchInput" placeholder="Buscar cliente pelo nome..." onkeyup="filterTable()">
+                <label for="pageSize">Itens por página</label><select id="pageSize" onchange="filterTable()"><option>25</option><option>50</option><option>100</option></select>
+                <input type="text" id="searchInput" placeholder="Buscar por nome, login, CPF/CNPJ ou código" value="<?= contratos_escape($termoBusca) ?>" oninput="agendarBuscaContratos()">
             </div>
 
             <form
@@ -289,24 +286,19 @@ unset($_SESSION['contratos_assinatura_flash']);
                             <td><?= $resultado['data_expiracao_formatada'] ?></td>
                             <td><?= $tempoRestante ?></td>
                             <?php
-                            // Detecta se a conexão é HTTPS ou HTTP
-                            $protocol = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off' || $_SERVER['SERVER_PORT'] == 443) ? "https" : "http";
-                            $baseURL = $protocol . '://' . $_SERVER['HTTP_HOST'];
-
-                            // Remove o prefixo "/opt/mk-auth" do caminho do arquivo, caso exista
-                            $caminhoArquivo = str_replace('/opt/mk-auth', '', $resultado['caminho_arquivo']);
-                            $documentVersion = @hash_file('sha256', '/opt/mk-auth/' . ltrim($caminhoArquivo, '/')) ?: time();
+                            $caminhoArquivo=$resultado['caminho_arquivo'];
                             ?>
 
                             <td>
                                 <?php if (!$resultado['caminho_arquivo']): ?>
                                 <a class="attach-btn" href="anexar_contrato.php?uuid=<?= rawurlencode($resultado['uuid_cliente']) ?>">Anexar contrato</a>
                                 <?php else: ?>
-                                <a href="<?= $baseURL . '/' . ltrim(htmlspecialchars($caminhoArquivo, ENT_QUOTES, 'UTF-8'), '/') . '?v=' . rawurlencode((string) $documentVersion) ?>" target="_blank" title="Abrir documento do contrato">
+                                <a href="<?= htmlspecialchars($caminhoArquivo,ENT_QUOTES,'UTF-8') ?>" target="_blank" title="Abrir documento do contrato">
                                     <img src="images/pdf.png" alt="Contrato" width="23" height="23">
                                 </a>
                                 <?php if ($resultado['anexado']): ?><small class="attachment-label">Anexado</small><?php endif; ?>
                                 <?php endif; ?>
+                                <?php if(!empty($resultado['history_url'])): ?><br><a href="<?= contratos_escape($resultado['history_url']) ?>">Histórico anterior</a><?php endif; ?>
                             </td>
 
                             <td>
@@ -320,7 +312,7 @@ unset($_SESSION['contratos_assinatura_flash']);
                             <td>
                                 <?php if ($resultado['caminho_arquivo'] && !$resultado['anexado']): ?>
                                 <i class="bi-trash3-fill" style="font-size: 18px; color: #ff3860 !important; cursor: pointer;"
-                                    data-delete-path="<?= htmlspecialchars('/opt/mk-auth' . $resultado['caminho_arquivo'], ENT_QUOTES, 'UTF-8') ?>"
+                                    data-delete-path="<?= htmlspecialchars('/opt/mk-auth' . strtok($resultado['caminho_arquivo'],'?'), ENT_QUOTES, 'UTF-8') ?>"
                                     title="Excluir o contrato atual"></i>
                                 <?php else: ?>--<?php endif; ?>
                             </td>
@@ -341,28 +333,28 @@ unset($_SESSION['contratos_assinatura_flash']);
             </div>
             <div class="pagination-controls">
                 <?php if ($paginaAtual > 1): ?>
-                    <a href="?pagina=1" class="pagination-btn" title="Primeira página">1</a>
+                    <a href="<?= contratos_page_url(1) ?>" class="pagination-btn" title="Primeira página">1</a>
                 <?php endif; ?>
                 
                 <?php if ($paginaAtual > 2): ?>
-                    <a href="?pagina=<?= $paginaAtual - 1 ?>" class="pagination-btn"><?= $paginaAtual - 1 ?></a>
+                    <a href="<?= contratos_page_url($paginaAtual - 1) ?>" class="pagination-btn"><?= $paginaAtual - 1 ?></a>
                 <?php endif; ?>
 
                 <span class="pagination-btn active"><?= $paginaAtual ?></span>
 
                 <?php if ($paginaAtual < $totalPaginas - 1): ?>
-                    <a href="?pagina=<?= $paginaAtual + 1 ?>" class="pagination-btn"><?= $paginaAtual + 1 ?></a>
+                    <a href="<?= contratos_page_url($paginaAtual + 1) ?>" class="pagination-btn"><?= $paginaAtual + 1 ?></a>
                 <?php endif; ?>
 
                 <?php if ($paginaAtual < $totalPaginas): ?>
                     <?php if ($paginaAtual < $totalPaginas - 1): ?>
                         <span class="pagination-dots">...</span>
                     <?php endif; ?>
-                    <a href="?pagina=<?= $totalPaginas ?>" class="pagination-btn" title="Última página"><?= $totalPaginas ?></a>
+                    <a href="<?= contratos_page_url($totalPaginas) ?>" class="pagination-btn" title="Última página"><?= $totalPaginas ?></a>
                 <?php endif; ?>
 
-                <a href="?pagina=<?= min($paginaAtual + 1, $totalPaginas) ?>" class="pagination-btn next-btn" title="Próxima">Próxima »</a>
-                <a href="?pagina=<?= $totalPaginas ?>" class="pagination-btn last-btn" title="Última">Última »</a>
+                <a href="<?= contratos_page_url(min($paginaAtual + 1, $totalPaginas)) ?>" class="pagination-btn next-btn" title="Próxima">Próxima »</a>
+                <a href="<?= contratos_page_url($totalPaginas) ?>" class="pagination-btn last-btn" title="Última">Última »</a>
             </div>
         </div>
     </div>
@@ -383,12 +375,9 @@ unset($_SESSION['contratos_assinatura_flash']);
     <script src="../../menu.js.hhvm"></script>
     <script src="js/themes.js"></script>
     
-    <!-- Todos os contratos carregados do PHP para busca global -->
     <script>
-    window.todosContratos = <?php echo json_encode($todosResultadosParaJS ?? []); ?>;
-    window.resumoContratos = <?php echo json_encode($resumoContratos ?? []); ?>;
+    window.contractPage = <?= json_encode(array_diff_key($catalogPage,array('rows'=>true)),JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT) ?>;
     </script>
-    
     <script src="js/index.js?v=<?= rawurlencode($assetVersion) ?>"></script>
 </body>
 

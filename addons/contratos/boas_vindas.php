@@ -1,10 +1,9 @@
 <?php
-$cpf_cnpj = $_GET['cpf_cnpj'] ?? '';
-$sucesso = $_GET['sucesso'] ?? false;
-
-if (!$sucesso) {
-    require 'functions/dados_contrato.php';
-}
+require_once __DIR__.'/functions/public_access.php';
+contratos_public_start();
+$sucesso=!empty($_GET['sucesso'])&&!empty($_SESSION['contrato_assinado']);
+if(!$sucesso)require __DIR__.'/functions/dados_contrato.php';
+else session_write_close();
 ?>
 
 <!DOCTYPE html>
@@ -54,7 +53,7 @@ if (!$sucesso) {
      <!-- Imagem de instruções -->
      <img src="images/sobre_self.png" alt="Instruções de Captura" class="instruction-image">
 
-        <button class="confirm-button" onclick="window.location.href='contrato.php?cpf_cnpj=<?= htmlspecialchars($cpf_cnpj) ?>'">Vamos Iniciar?</button>
+        <form method="post" action="contrato.php"><input type="hidden" name="bf_selecao" value="<?= htmlspecialchars($bfMultiToken,ENT_QUOTES,'UTF-8') ?>"><input type="hidden" name="csrf" value="<?= htmlspecialchars($publicCsrf,ENT_QUOTES,'UTF-8') ?>"><button class="confirm-button">Vamos Iniciar?</button></form>
     <?php endif; ?>
 </div>
 <script src="js/welcome.js"></script>

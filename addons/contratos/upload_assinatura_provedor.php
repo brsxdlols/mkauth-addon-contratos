@@ -3,13 +3,9 @@ declare(strict_types=1);
 
 // Carregar o mesmo bootstrap usado pelo index antes de abrir a sessão.
 // Quando este arquivo é incluído pelo index, require_once evita duplicação.
-require_once __DIR__ . '/addons.class.php';
+require_once __DIR__.'/functions/admin_access.php';
+contratos_admin_bootstrap();
 require_once __DIR__ . '/functions/normalizar_assinatura.php';
-
-if (session_status() !== PHP_SESSION_ACTIVE) {
-    session_name('mka');
-    session_start();
-}
 
 function finalizarUploadAssinatura(string $type, string $message): void
 {

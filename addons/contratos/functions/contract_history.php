@@ -51,14 +51,13 @@ if (!function_exists('contratos_allowed_durations')) {
 if (!function_exists('contratos_get_latest_history')) {
     function contratos_get_latest_history($db, $uuid, $login = '')
     {
-        contratos_ensure_history_schema($db);
         $parts = array();
         $uuidSql = mysqli_real_escape_string($db, trim((string) $uuid));
         $loginSql = mysqli_real_escape_string($db, trim((string) $login));
         if ($uuidSql !== '') {
             $parts[] = "uuid_cliente = '{$uuidSql}'";
         }
-        if ($loginSql !== '') {
+        if ($uuidSql === '' && $loginSql !== '') {
             $parts[] = "login = '{$loginSql}'";
         }
         if (!$parts) {

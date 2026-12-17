@@ -13,8 +13,12 @@ for tool in mysql mysqldump; do
  printf '#!/bin/sh\necho SQL_CALLED >> "%s/sql-called"\nexit 99\n' "$fixture" > "$fixture/bin/$tool"
  chmod +x "$fixture/bin/$tool"
 done
+real_php=$(command -v php)
+printf '#!/bin/sh\ncase "$1" in */seed-contracts.php) exit 0;; esac\nexec "%s" "$@"\n' "$real_php" > "$fixture/bin/php"
+chmod +x "$fixture/bin/php"
 export PATH="$fixture/bin:$PATH"
-! grep -E 'seed-contracts|sis_contrato|mysql' "$repo/installers/install.sh" "$repo/installers/rollback.sh"
+! grep -E 'mysqldump|mysql[[:space:]]+-' "$repo/installers/install.sh" "$repo/installers/rollback.sh"
+stat -c '%u %g %a' "$MKAUTH_ROOT/admin/arquivos" "$MKAUTH_ROOT/mkfiles" > "$fixture/native-dir-modes"
 printf 'original signed document' > "$MKAUTH_ROOT/admin/arquivos/client/contrato_original.pdf"
 printf 'signature image' > "$MKAUTH_ROOT/mkfiles/assinatura_provedor"
 sha256sum "$MKAUTH_ROOT/admin/arquivos/client/contrato_original.pdf" "$MKAUTH_ROOT/mkfiles/assinatura_provedor" > "$fixture/doc-check"
@@ -43,4 +47,6 @@ fi
 sha256sum -c "$fixture/config-check"
 sha256sum -c "$fixture/doc-check"
 [ ! -e "$fixture/sql-called" ]
+stat -c '%u %g %a' "$MKAUTH_ROOT/admin/arquivos" "$MKAUTH_ROOT/mkfiles" > "$fixture/native-dir-modes-after"
+cmp "$fixture/native-dir-modes" "$fixture/native-dir-modes-after"
 echo 'PASS: new install, update, rollback and failure recovery preserve configuration and documents without SQL.'

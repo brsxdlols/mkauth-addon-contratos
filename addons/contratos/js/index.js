@@ -70,9 +70,9 @@ function renderizarTabela(contratos) {
             <td>${escapeHtml(item.data_criacao_formatada)}</td>
             <td>${escapeHtml(item.data_expiracao_formatada)}</td>
             <td>${escapeHtml(item.tempo_restante)}</td>
-            <td>${!item.caminho_arquivo ? '<a class="attach-btn" href="anexar_contrato.php?uuid=' + encodeURIComponent(item.uuid_cliente) + '">Anexar contrato</a>' : '<a href="' + escapeAttribute(pdfURL) + '" target="_blank" rel="noopener">Abrir contrato</a>' + (item.anexado ? '<small class="attachment-label">Anexado</small>' : '')}</td>
+            <td>${!item.caminho_arquivo ? '<a class="attach-btn" href="anexar_contrato.php?uuid=' + encodeURIComponent(item.uuid_cliente) + '">Anexar contrato</a>' : '<a href="' + escapeAttribute(pdfURL) + '" target="_blank" rel="noopener">Abrir contrato</a>' + (item.anexado ? '<small class="attachment-label">Anexado</small>' : '')}${item.history_url ? '<br><a href="' + escapeAttribute(item.history_url) + '">Histórico anterior</a>' : ''}</td>
             <td>${item.caminho_arquivo && !item.anexado && item.status_key !== 'pending' ? '<button type="button" class="renew-btn" data-uuid="' + uuid + '" data-login="' + login + '" data-nome="' + nome + '">Renovar</button>' : '--'}</td>
-            <td>${item.caminho_arquivo && !item.anexado ? '<i class="bi-trash3-fill" style="color:#ff3860;cursor:pointer" data-delete-path="/opt/mk-auth' + escapeAttribute(pdfURL) + '" title="Excluir o contrato atual"></i>' : '--'}</td>
+            <td>${item.caminho_arquivo && !item.anexado ? '<i class="bi-trash3-fill" style="color:#ff3860;cursor:pointer" data-delete-path="/opt/mk-auth' + escapeAttribute(pdfURL.split('?')[0]) + '" title="Excluir o contrato atual"></i>' : '--'}</td>
         </tr>`;
     }).join('');
 }
@@ -106,27 +106,80 @@ function filtrarPorCard(status, card) {
     if (card) card.blur();
 }
 
-function filterTable(allowReset) {
-    const searchElement = document.getElementById('searchInput');
-    const select = document.getElementById('filterSelect');
-    const search = searchElement ? searchElement.value.toLocaleLowerCase('pt-BR').trim() : '';
-    const status = select ? select.value : 'todos';
-    const pagination = document.querySelector('.pagination-container');
-
-    if (allowReset !== false && search === '' && status === 'todos') {
-        window.location.href = 'index.php';
-        return;
-    }
-
-    const all = Array.isArray(window.todosContratos) ? window.todosContratos : [];
-    const filtered = all.filter((item) => {
-        const haystack = `${item.nome_cliente || ''} ${item.login || ''}`.toLocaleLowerCase('pt-BR');
-        return (search === '' || haystack.includes(search)) && (status === 'todos' || item.status_key === status);
-    });
-    renderizarTabela(filtered);
-    atualizarCardAtivo(status);
-    if (pagination) pagination.style.display = search === '' && status === 'todos' ? '' : 'none';
+let contractSearchTimer = null;
+let contractRequestRunning = false;
+let contractQueuedPage = null;
+let contractRevision = 0;
+function agendarBuscaContratos() {
+    window.clearTimeout(contractSearchTimer);
+    contractSearchTimer = window.setTimeout(() => filterTable(), 350);
 }
+function contractParams(page) {
+    const params = new URLSearchParams(window.location.search);
+    const search = document.getElementById('searchInput').value.trim();
+    params.set('busca', search);
+    if (search !== '') params.delete('client');
+    params.set('filtro', document.getElementById('filterSelect').value);
+    params.set('por_pagina', document.getElementById('pageSize').value);
+    params.set('pagina', String(page));
+    return params;
+}
+function contractPagination(data) {
+    const container = document.querySelector('.pagination-container');
+    if (!container) return;
+    const start = data.total ? (data.page - 1) * data.per_page + 1 : 0;
+    const end = Math.min(data.page * data.per_page, data.total);
+    const link = (page, label) => '<a class="pagination-btn" href="?' + escapeAttribute(contractParams(page).toString()) + '" data-contract-page="' + page + '">' + label + '</a>';
+    container.innerHTML = '<div class="pagination-info">Mostrando ' + start + ' até ' + end + ' de ' + data.total + ' registros</div><div class="pagination-controls">' + (data.page > 1 ? link(1, 'Primeira') + link(data.page - 1, 'Anterior') : '') + '<span class="pagination-btn active">' + data.page + ' / ' + data.pages + '</span>' + (data.page < data.pages ? link(data.page + 1, 'Próxima') + link(data.pages, 'Última') : '') + '</div>';
+}
+function filterTable(reset, page) {
+    contractQueuedPage = page || 1;
+    contractRevision++;
+    consultarPaginaContratos();
+}
+async function consultarPaginaContratos() {
+    if (contractRequestRunning || contractQueuedPage === null) return;
+    const page = contractQueuedPage;
+    contractQueuedPage = null;
+    const revision = contractRevision;
+    const params = contractParams(page);
+    contractRequestRunning = true;
+    const table = document.getElementById('clientTable');
+    if (table) table.setAttribute('aria-busy', 'true');
+    try {
+        const response = await fetch('ajax_buscar.php?' + params.toString(), {credentials:'same-origin', headers:{Accept:'application/json'}});
+        const data = await response.json();
+        if (!response.ok || !Array.isArray(data.rows)) throw new Error(data.error || 'Falha na consulta');
+        if (revision !== contractRevision) return;
+        renderizarTabela(data.rows);
+        contractPagination(data);
+        atualizarCardAtivo(data.status);
+        window.history.replaceState(null, '', '?' + params.toString());
+        window.contractPage = data;
+    } catch (error) {
+        if (revision === contractRevision) {
+            let message = document.getElementById('contractSearchError');
+            if (!message) { message = document.createElement('p'); message.id = 'contractSearchError'; message.setAttribute('role','alert'); table.parentNode.insertBefore(message, table); }
+            message.textContent = 'Não foi possível consultar os contratos. Recarregue a página ou tente novamente.';
+        }
+    } finally {
+        contractRequestRunning = false;
+        if (table) table.removeAttribute('aria-busy');
+        if (contractQueuedPage !== null) consultarPaginaContratos();
+    }
+}
+document.addEventListener('click', function (event) {
+    const page = event.target.closest('[data-contract-page]');
+    if (page) { event.preventDefault(); filterTable(false, Number(page.dataset.contractPage)); }
+});
+document.addEventListener('DOMContentLoaded', function () {
+    const data = window.contractPage;
+    if (!data) return;
+    document.getElementById('filterSelect').value = data.status;
+    document.getElementById('pageSize').value = String(data.per_page);
+    atualizarCardAtivo(data.status);
+    contractPagination(data);
+});
 
 function fazerBackupContratos() {
     window.location.href = 'backup_contratos.php';
