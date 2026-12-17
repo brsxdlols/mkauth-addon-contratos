@@ -11,7 +11,7 @@ try {
     if(session_status()===PHP_SESSION_ACTIVE)session_write_close();
     echo json_encode(contratos_catalog_page(contratos_catalog_load($conecta,CONTRATOS_DIR,$groups),$_GET),JSON_UNESCAPED_UNICODE|(defined('JSON_INVALID_UTF8_SUBSTITUTE')?JSON_INVALID_UTF8_SUBSTITUTE:0));
 } catch(Throwable $error) {
-    $status=$error instanceof DomainException&&$error->getCode()===403?403:503;
+    $status=$error instanceof DomainException&&in_array($error->getCode(),array(403,422),true)?$error->getCode():503;
     error_log('[contratos] catalogue failure: '.get_class($error));
-    http_response_code($status);echo json_encode(array('error'=>'Não foi possível consultar os contratos. Tente novamente.'));
+    http_response_code($status);echo json_encode(array('error'=>$status===422?$error->getMessage():'Não foi possível consultar os contratos. Tente novamente.'));
 }

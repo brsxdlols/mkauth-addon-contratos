@@ -14,17 +14,25 @@ try {
     $csrf=$_SESSION['contratos_public_csrf'];session_write_close();
     require __DIR__.'/database/conexao.php';
     $clientes=contratos_installations($conecta,$cpf);
+    require_once __DIR__.'/functions/selection_presentation.php';
+    $situacoes=contratos_selection_statuses($conecta,$clientes,CONTRATOS_DIR);
 }catch(Throwable $error){contratos_public_error($error);}
 function selectionEscape($value){return htmlspecialchars((string)$value,ENT_QUOTES,'UTF-8');}
 ?>
-<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Selecione sua instalação</title><link rel="stylesheet" href="css/login.css">
-<style>main{max-width:640px;margin:20px auto;padding:20px;background:white;border-radius:12px}article{padding:16px;margin:14px 0;border:1px solid #d7e0e8;border-radius:10px}article.inactive{background:#eee;color:#68737d}button:disabled{background:#ddd;color:#626b73;cursor:not-allowed}.state{font-weight:bold}p{overflow-wrap:anywhere}</style>
-<main><img src="/mkfiles/logo.jpg" width="170" alt="Provedor"><h1>Selecione sua instalação</h1><p>Confira o código e o endereço antes de assinar.</p>
-<?php if(!$clientes):?><p>Nenhuma instalação disponível para consulta.</p><?php endif;?>
-<?php foreach($clientes as$c):$docs=contratos_existing_documents(CONTRATOS_DIR,(string)$c['uuid_cliente']);$reason=contratos_installation_reason($c,$docs);$labels=array('inactive'=>'Instalação desativada','invalid_registration'=>'Cadastro indisponível','existing_document'=>'Contrato existente — indisponível para nova assinatura','invalid_model'=>'Sem modelo contratual disponível','eligible'=>'Disponível para assinatura');?>
-<article class="<?= $reason==='inactive'?'inactive':'' ?>"><strong>Código: <?= (int)$c['id'] ?></strong>
-<p><?= selectionEscape(($c['endereco_res']??'').' '.($c['numero_res']??'').' '.($c['complemento']??'')) ?><br><?= selectionEscape(($c['bairro_res']??'').' — '.($c['cidade_res']??'').' / '.($c['estado_res']??'')) ?></p>
-<p><?= selectionEscape($c['plano']??'') ?> · <?= ($c['cli_ativado']??'')==='s'?'Ativa':'Desativada' ?> · <?= ($c['bloqueado']??'')==='sim'?'Bloqueada':'Desbloqueada' ?></p><p class="state"><?= selectionEscape($labels[$reason]) ?></p>
-<form method="post" action="selecionar_instalacao.php"><input type="hidden" name="csrf" value="<?= selectionEscape($csrf) ?>"><input type="hidden" name="cliente_id" value="<?= (int)$c['id'] ?>"><button type="submit" <?= $reason!=='eligible'?'disabled':'' ?>><?= $reason==='eligible'?'Selecionar contrato':'Indisponível para assinatura' ?></button></form></article>
-<?php endforeach;?><a href="login.php">Voltar</a></main></html>
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Selecione sua instalação</title><link rel="stylesheet" href="css/installation-selection.css?v=20261217"></head>
+<body><main class="selection">
+<header class="selection-heading"><img src="/mkfiles/logo.jpg" width="170" alt="Provedor"><h1>Selecione sua instalação</h1><p>Confira o endereço e a situação do contrato antes de continuar.</p><span class="result-count"><?= count($clientes) ?> instalação(ões) encontrada(s)</span></header>
+<div class="installation-grid">
+<?php if(!$clientes):?><p class="empty-state">Nenhuma instalação encontrada para este documento.</p><?php endif;?>
+<?php foreach($clientes as$c):$uuid=(string)$c['uuid_cliente'];$docs=contratos_existing_documents(CONTRATOS_DIR,$uuid);$reason=contratos_installation_reason($c,$docs);$status=$situacoes[$uuid];$active=($c['cli_ativado']??'')==='s';?>
+<article class="installation-card tone-<?= selectionEscape($status['tone']) ?> <?= !$active?'is-inactive':'' ?>">
+<div class="card-heading"><span class="installation-code">Instalação #<?= (int)$c['id'] ?></span><span class="account-state <?= $active?'account-active':'account-inactive' ?>"><?= $active?'Ativa':'Desativada' ?></span></div>
+<div class="address"><h2><?= selectionEscape(trim(($c['endereco_res']??'').' '.($c['numero_res']??''))) ?></h2><?php if(!empty($c['complemento'])):?><p><?= selectionEscape($c['complemento']) ?></p><?php endif;?><p><?= selectionEscape(($c['bairro_res']??'').' · '.($c['cidade_res']??'').' / '.($c['estado_res']??'')) ?></p></div>
+<div class="installation-details"><span>Plano <strong><?= selectionEscape($c['plano']??'—') ?></strong></span><span>Conexão <strong><?= ($c['bloqueado']??'')==='sim'?'Bloqueada':'Desbloqueada' ?></strong></span></div>
+<div class="contract-state"><span class="status-label">Contrato</span><strong class="status-badge"><?= selectionEscape($status['label']) ?></strong><p><?= selectionEscape($status['detail']) ?></p></div>
+<?php if($reason==='eligible'):?><form method="post" action="selecionar_instalacao.php"><input type="hidden" name="csrf" value="<?= selectionEscape($csrf) ?>"><input type="hidden" name="cliente_id" value="<?= (int)$c['id'] ?>"><button type="submit">Assinar contrato desta instalação <span aria-hidden="true">→</span></button></form>
+<?php else:$notes=array('inactive'=>'Esta instalação está desativada.','invalid_registration'=>'Consulte o provedor para revisar este cadastro.','existing_document'=>'Para renovação ou revisão do documento, fale com o provedor.','invalid_model'=>'O provedor precisa disponibilizar um modelo para esta instalação.');?><p class="availability-note"><?= selectionEscape($notes[$reason]) ?></p><?php endif;?></article>
+<?php endforeach;?></div><footer><a href="login.php">← Voltar e informar outro CPF/CNPJ</a></footer>
+</main></body></html>

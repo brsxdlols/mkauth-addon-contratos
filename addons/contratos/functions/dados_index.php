@@ -9,6 +9,6 @@ $resultados=$catalogPage['rows'];$resumoContratos=$catalogPage['summary'];
 $totalRegistros=$catalogPage['total'];$totalPaginas=$catalogPage['pages'];$paginaAtual=$catalogPage['page'];$registrosPorPagina=$catalogPage['per_page'];$offset=($paginaAtual-1)*$registrosPorPagina;
 $termoBusca=$catalogPage['search'];
 function contratos_page_url($page){
- $params=array_intersect_key($_GET,array_flip(array('busca','filtro','client','por_pagina')));$params['pagina']=$page;
+ $params=array_intersect_key($_GET,array_flip(array('busca','filtro','client','por_pagina','vencimento_de','vencimento_ate')));$params['pagina']=$page;
  return '?'.htmlspecialchars(http_build_query($params),ENT_QUOTES,'UTF-8');
 }

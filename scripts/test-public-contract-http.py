@@ -84,6 +84,7 @@ with tempfile.TemporaryDirectory(prefix='contracts-http-') as name:
         subprocess.run([PHP,'-r',expire,public_id],check=True)
         code,h,body=upload('installation-5',second);assert code==403
         code,h,body=request('ajax_buscar.php');assert code==401 and 'Location'not in h
+        code,h,body=request('visualizar.php?uuid=installation-4&mode=document');assert code==302,'Unauthenticated document access must use native login'
         # The administrative catalogue must return one bounded page, never all clients.
         clients.extend(client(i)for i in range(11,511));state.write_text(json.dumps(clients),encoding='utf-8')
         header={'Cookie':'MKA_FIXTURE_ADMIN=fixture-administrator','Accept':'application/json'}
@@ -92,6 +93,12 @@ with tempfile.TemporaryDirectory(prefix='contracts-http-') as name:
         code,h,body=request('ajax_buscar.php?client=installation-3',headers=header);legacy_row=json.loads(body)['rows'][0];assert legacy_row['status_key']=='attached' and 'documento_legado.php' in legacy_row['caminho_arquivo']
         code,h,body=request('documento_legado.php?uuid=installation-3&id=41',headers=header);assert code==200 and body==b'private legacy original'
         assert (legacy_directory/legacy_name).read_bytes()==b'private legacy original'
+        code,h,body=request('visualizar.php?uuid=installation-4',headers=header);assert code==200 and b'Baixar' in body and b'Imprimir' in body and b'Detalhes' in body and b'index.php?client=installation-4' in body
+        code,h,body=request('visualizar.php?uuid=installation-4&mode=document',headers=header);assert code==200 and body==pdf and h['Content-Type']=='application/pdf'
+        code,h,body=request('visualizar.php?uuid=installation-4&mode=download',headers=header);assert code==200 and body==pdf and h['Content-Disposition'].startswith('attachment;')
+        code,h,body=request('visualizar.php?uuid=installation-1&mode=document',headers=header);assert code==200 and body==b'original signed image' and h['Content-Type']=='image/jpeg'
+        code,h,body=request('visualizar.php?uuid=installation-3&mode=document',headers=header);assert code==200 and body==b'private legacy original'
+        code,h,body=request('visualizar.php?uuid=installation-2&mode=document',headers=header);assert code==404
         # Genuine HTTP manual attachment with the native admin fixture cookie.
         code,h,body=request('anexar_contrato.php?uuid=installation-6',headers=header);assert code==200
         manual_csrf=re.search(rb'name="csrf" value="([a-f0-9]+)"',body)[1].decode()

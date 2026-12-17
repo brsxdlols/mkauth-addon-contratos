@@ -26,19 +26,21 @@ async function run(){
  assert.equal(sent.options.body.values.get('uuid'),'installation-4');
  const script=fs.readFileSync(path.join(root,'js/index.js'),'utf8');
  const queue=[];const urls=[];const table={setAttribute(){},removeAttribute(){}};
- const elements={searchInput:{value:'12345678901'},filterSelect:{value:'todos'},pageSize:{value:'25'},clientTable:table};
+ const elements={searchInput:{value:'12345678901'},filterSelect:{value:'todos'},pageSize:{value:'25'},expiryFrom:{value:'2026-12-01'},expiryUntil:{value:'2026-12-31',setCustomValidity(){},reportValidity(){return true;}},clientTable:table};
  const ctx=vm.createContext({URLSearchParams,console,
   window:{location:{search:'?client=old-installation'},history:{replaceState(){}},addEventListener(){},setTimeout,clearTimeout},
   document:{addEventListener(){},getElementById:id=>elements[id],querySelectorAll:()=>[],querySelector:()=>null},
   fetch:(url)=>{urls.push(url);return new Promise(resolve=>queue.push(resolve));}
  });
  vm.runInContext(script,ctx);
+ let pickerOpened=0,previewOpened=0;elements.signatureFileInput={click(){pickerOpened++;}};elements.providerSignatureModal={showModal(){previewOpened++;}};vm.runInContext('selecionarAssinaturaProvedor()',ctx);assert.equal(previewOpened,1);assert.equal(pickerOpened,0,'Preview must not open file picker');vm.runInContext('alterarAssinaturaProvedor()',ctx);assert.equal(pickerOpened,1);
  vm.runInContext('filterTable(false,1);filterTable(false,2);filterTable(false,3)',ctx);
  assert.equal(urls.length,1,'Overlapping requests started');
+ assert(urls[0].includes('vencimento_de=2026-12-01')&&urls[0].includes('vencimento_ate=2026-12-31'),'Expiry range absent from request');
  assert(!urls[0].includes('client='),'Searching from a focused contract must search globally');
  queue.shift()({ok:true,json:async()=>({rows:[],total:0,page:1,pages:1,per_page:25,status:'todos'})});
  await new Promise(resolve=>setImmediate(resolve));
- assert.equal(urls.length,2);assert(urls[1].includes('pagina=3'),'Latest requested page was lost');
+ assert.equal(urls.length,2);assert(urls[1].includes('pagina=3'),'Latest requested page was lost');assert(urls[1].includes('vencimento_ate=2026-12-31'),'Pagination lost expiry range');
  queue.shift()({ok:true,json:async()=>({rows:[],total:0,page:3,pages:3,per_page:25,status:'todos'})});
  await new Promise(resolve=>setImmediate(resolve));
  console.log('PASS browser event/upload capability and CSRF bindings, UUID body, global CPF search and one in-flight request with latest-page coalescing');

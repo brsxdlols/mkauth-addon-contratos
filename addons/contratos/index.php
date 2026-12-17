@@ -172,29 +172,16 @@ include __DIR__.'/functions/dados_index.php';
             </button>
         </div>
 
-        <?php if ((int) $resumoContratos['expired'] > 0 || (int) $resumoContratos['warning'] > 0): ?>
-            <div class="contract-warning-banner">
-                <i class="bi-exclamation-triangle-fill"></i>
-                <span><strong>Atenção:</strong> <?= (int) $resumoContratos['expired'] ?> vencido(s) e <?= (int) $resumoContratos['warning'] ?> próximo(s) do vencimento.</span>
+        <section class="contract-filter-panel" aria-label="Filtros dos contratos">
+            <div class="contract-filter-grid">
+                <div class="contract-filter-field field-search"><label for="searchInput">Buscar cliente</label><input type="text" id="searchInput" placeholder="Nome, login, CPF/CNPJ ou código" value="<?= contratos_escape($termoBusca) ?>" oninput="agendarBuscaContratos()"></div>
+                <div class="contract-filter-field field-status"><label for="filterSelect">Situação</label><select id="filterSelect" onchange="filterTable()" aria-label="Situação do contrato"><option value="todos">Todos os contratos</option><option value="active">Contratos ativos</option><option value="warning">A vencer em 60 dias</option><option value="expired">Contratos vencidos</option><option value="pending">Pendências: modelo ausente</option><option value="missing">Clientes sem contrato</option><option value="attached">Sem vencimento</option></select></div>
+                <div class="contract-filter-field"><label for="expiryFrom">Vencimento de</label><input type="date" id="expiryFrom" value="<?= contratos_escape($catalogPage['date_from']) ?>" onchange="filterTable()"></div>
+                <div class="contract-filter-field"><label for="expiryUntil">Vencimento até</label><input type="date" id="expiryUntil" value="<?= contratos_escape($catalogPage['date_to']) ?>" onchange="filterTable()"></div>
+                <div class="contract-filter-field"><label for="pageSize">Por página</label><select id="pageSize" onchange="filterTable()"><option>25</option><option>50</option><option>100</option></select></div>
+                <button type="button" class="contract-clear-period" onclick="limparPeriodoContratos()">Limpar período</button>
             </div>
-        <?php endif; ?>
-
-        <div class="actions-bar">
-            <div class="filter-container">
-                <label for="filterSelect">Filtrar por:</label>
-                <select id="filterSelect" onchange="filterTable()" aria-label="Situação do contrato">
-                    <option value="todos">Todos os Contratos</option>
-                    <option value="active">Contratos Ativos</option>
-                    <option value="warning">Prestes a Vencer (60 dias)</option>
-                    <option value="expired">Contratos Vencidos</option><option value="pending">Pendências: modelo ausente</option><option value="missing">Clientes sem contrato</option><option value="attached">Anexados sem vencimento</option>
-                </select>
-            </div>
-
-            <div class="search-container">
-                <label for="pageSize">Itens por página</label><select id="pageSize" onchange="filterTable()"><option>25</option><option>50</option><option>100</option></select>
-                <input type="text" id="searchInput" placeholder="Buscar por nome, login, CPF/CNPJ ou código" value="<?= contratos_escape($termoBusca) ?>" oninput="agendarBuscaContratos()">
-            </div>
-
+            <div class="contract-actions">
             <form
                 id="signatureUploadForm"
                 class="signature-upload-container"
@@ -247,7 +234,8 @@ include __DIR__.'/functions/dados_index.php';
                     <span>Baixar Todos os Contratos</span>
                 </button>
             </div>
-        </div>
+            </div>
+        </section>
 
         <div class="table-container">
             <table id="clientTable">
@@ -375,6 +363,13 @@ include __DIR__.'/functions/dados_index.php';
     <script src="../../menu.js.hhvm"></script>
     <script src="js/themes.js"></script>
     
+    <dialog id="providerSignatureModal" aria-labelledby="providerSignatureTitle">
+        <div class="provider-signature-heading"><h2 id="providerSignatureTitle">Assinatura do provedor</h2><button type="button" onclick="document.getElementById('providerSignatureModal').close()" aria-label="Fechar visualização da assinatura">Fechar ×</button></div>
+        <p class="provider-signature-description">Confira a assinatura utilizada nos contratos do provedor.</p>
+        <div class="provider-signature-preview"><?php if($assinaturaProvedorExiste):?><img src="/mkfiles/assinatura_provedor?v=<?= urlencode($assinaturaProvedorVersao) ?>" alt="Assinatura atual do provedor"><?php else:?><p>Nenhuma assinatura cadastrada.</p><?php endif;?></div>
+        <div class="provider-signature-actions"><button type="button" onclick="alterarAssinaturaProvedor()"><?= $assinaturaProvedorExiste?'Alterar assinatura':'Selecionar assinatura' ?></button></div>
+    </dialog>
+
     <script>
     window.contractPage = <?= json_encode(array_diff_key($catalogPage,array('rows'=>true)),JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT) ?>;
     </script>

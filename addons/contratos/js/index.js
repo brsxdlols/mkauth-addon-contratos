@@ -121,6 +121,10 @@ function contractParams(page) {
     if (search !== '') params.delete('client');
     params.set('filtro', document.getElementById('filterSelect').value);
     params.set('por_pagina', document.getElementById('pageSize').value);
+    for (const [id, name] of [['expiryFrom','vencimento_de'],['expiryUntil','vencimento_ate']]) {
+        const value = document.getElementById(id)?.value || '';
+        if (value) params.set(name, value); else params.delete(name);
+    }
     params.set('pagina', String(page));
     return params;
 }
@@ -132,7 +136,18 @@ function contractPagination(data) {
     const link = (page, label) => '<a class="pagination-btn" href="?' + escapeAttribute(contractParams(page).toString()) + '" data-contract-page="' + page + '">' + label + '</a>';
     container.innerHTML = '<div class="pagination-info">Mostrando ' + start + ' até ' + end + ' de ' + data.total + ' registros</div><div class="pagination-controls">' + (data.page > 1 ? link(1, 'Primeira') + link(data.page - 1, 'Anterior') : '') + '<span class="pagination-btn active">' + data.page + ' / ' + data.pages + '</span>' + (data.page < data.pages ? link(data.page + 1, 'Próxima') + link(data.pages, 'Última') : '') + '</div>';
 }
+function limparPeriodoContratos() {
+    document.getElementById('expiryFrom').value = '';
+    document.getElementById('expiryUntil').value = '';
+    filterTable();
+}
 function filterTable(reset, page) {
+    const from = document.getElementById('expiryFrom');
+    const until = document.getElementById('expiryUntil');
+    if (until) {
+        until.setCustomValidity(from?.value && until.value && from.value > until.value ? 'A data final deve ser igual ou posterior à inicial.' : '');
+        if (!until.reportValidity()) return;
+    }
     contractQueuedPage = page || 1;
     contractRevision++;
     consultarPaginaContratos();
@@ -177,6 +192,8 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!data) return;
     document.getElementById('filterSelect').value = data.status;
     document.getElementById('pageSize').value = String(data.per_page);
+    if (document.getElementById('expiryFrom')) document.getElementById('expiryFrom').value = data.date_from || '';
+    if (document.getElementById('expiryUntil')) document.getElementById('expiryUntil').value = data.date_to || '';
     atualizarCardAtivo(data.status);
     contractPagination(data);
 });
@@ -186,6 +203,12 @@ function fazerBackupContratos() {
 }
 
 function selecionarAssinaturaProvedor() {
+    const modal = document.getElementById('providerSignatureModal');
+    if (modal && typeof modal.showModal === 'function') { modal.showModal(); return; }
+    alterarAssinaturaProvedor();
+}
+
+function alterarAssinaturaProvedor() {
     const input = document.getElementById('signatureFileInput');
     if (input) input.click();
 }

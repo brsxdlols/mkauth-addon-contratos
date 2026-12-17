@@ -93,19 +93,33 @@ function contratos_catalog_load($db,$base,$groups=null) {
     }
     return $rows;
 }
+function contratos_catalog_date($value) {
+    if($value===null||$value==='')return '';
+    if(!is_string($value)||!preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/D',$value))throw new DomainException('Informe uma data de vencimento válida.',422);
+    $date=DateTime::createFromFormat('!Y-m-d',$value);
+    if(!$date||$date->format('Y-m-d')!==$value)throw new DomainException('Informe uma data de vencimento válida.',422);
+    return $value;
+}
 function contratos_catalog_page($rows,$request) {
+    $from=contratos_catalog_date($request['vencimento_de']??'');$until=contratos_catalog_date($request['vencimento_ate']??'');
+    if($from!==''&&$until!==''&&$from>$until)throw new DomainException('A data inicial deve ser anterior ou igual à data final.',422);
     $summary=array('all'=>count($rows),'active'=>0,'warning'=>0,'expired'=>0,'pending'=>0,'missing'=>0,'attached'=>0);
     foreach ($rows as $row) if(isset($summary[$row['status_key']]))$summary[$row['status_key']]++;
     $search=trim((string)($request['busca']??''));$digits=preg_replace('/[^0-9]/','',$search);
     $status=(string)($request['filtro']??'todos');if(!array_key_exists($status,$summary)&&$status!=='todos')$status='todos';
     $client=trim((string)($request['client']??''));$size=(int)($request['por_pagina']??25);if(!in_array($size,array(25,50,100),true))$size=25;
-    $filtered=array_values(array_filter($rows,function($row)use($search,$digits,$status,$client){
+    $filtered=array_values(array_filter($rows,function($row)use($search,$digits,$status,$client,$from,$until){
         if($client!==''&&$row['uuid_cliente']!==$client)return false;
+        if($from!==''||$until!==''){
+            $end=$row['sort_end']??'';
+            if($end===''||$end==='9999-12-31'||($row['data_expiracao_formatada']??'--')==='--')return false;
+            if(($from!==''&&$end<$from)||($until!==''&&$end>$until))return false;
+        }
         if($status!=='todos'&&$status!=='all'&&$row['status_key']!==$status)return false;
         if($search==='')return true;
         $haystack=$row['nome_cliente'].' '.$row['login'].' '.$row['cpf_cnpj'].' '.$row['cadastro_id'];
         return stripos($haystack,$search)!==false||($digits!==''&&strpos(preg_replace('/[^0-9]/','',$row['cpf_cnpj']),$digits)!==false);
     }));
     $total=count($filtered);$pages=max(1,(int)ceil($total/$size));$page=min($pages,max(1,(int)($request['pagina']??1)));
-    return array('rows'=>array_slice($filtered,($page-1)*$size,$size),'total'=>$total,'pages'=>$pages,'page'=>$page,'per_page'=>$size,'summary'=>$summary,'search'=>$search,'status'=>$status,'client'=>$client);
+    return array('rows'=>array_slice($filtered,($page-1)*$size,$size),'total'=>$total,'pages'=>$pages,'page'=>$page,'per_page'=>$size,'summary'=>$summary,'search'=>$search,'status'=>$status,'client'=>$client,'date_from'=>$from,'date_to'=>$until);
 }

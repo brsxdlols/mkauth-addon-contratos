@@ -30,7 +30,7 @@ class PublicFixtureDb {
         if(strpos($sql,'sis_perm')!==false)return new PublicFixtureResult(array(array('permissao'=>'sim')));
         if(strpos($sql,'sis_acesso')!==false)return new PublicFixtureResult(array(array('cli_grupos'=>'')));
         if(strpos($sql,'sis_contrato_anexo')!==false)return new PublicFixtureResult(array());
-        if(strpos($sql,'sis_contrato_historico')!==false){$lines=is_file(CONTRACT_FIXTURE_HISTORY)?file(CONTRACT_FIXTURE_HISTORY):array();return new PublicFixtureResult(array_map(function($line){return json_decode($line,true);},$lines));}
+        if(strpos($sql,'sis_contrato_historico')!==false){$lines=is_file(CONTRACT_FIXTURE_HISTORY)?file(CONTRACT_FIXTURE_HISTORY):array();$rows=array_map(function($line){return json_decode($line,true);},$lines);if($parameters)$rows=array_values(array_filter($rows,function($row)use($parameters){return $row['uuid_cliente']===$parameters[0];}));return new PublicFixtureResult($rows);}
         if(strpos($sql,'sis_cliente')!==false){
             if(strpos($sql,'c.cpf_cnpj')!==false&&$parameters)$clients=array_filter($clients,function($row)use($parameters){return preg_replace('/[^0-9]/','',$row['cpf_cnpj'])===$parameters[0];});
             if(strpos($sql,'WHERE uuid_cliente=?')!==false&&$parameters)$clients=array_filter($clients,function($row)use($parameters){return $row['uuid_cliente']===$parameters[0];});
