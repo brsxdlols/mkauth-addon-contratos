@@ -1,0 +1,17 @@
+{
+  "facefinder": {
+    "url": "https://raw.githubusercontent.com/nenadmarkus/pico/6ed0feb156a66965b0383fa0e1f5cf2573239567/bench/cascades/facefinder",
+    "sha256": "d8014993e7298c7b1865d1f8b855d6dbf4ec5c808bf879e2091ab6837abf90cd",
+    "bytes": 239632
+  },
+  "LICENSE": {
+    "url": "https://raw.githubusercontent.com/nenadmarkus/pico/6ed0feb156a66965b0383fa0e1f5cf2573239567/LICENSE",
+    "sha256": "3769f26981094bcd4e45134dc3101f9e2fbde28c2bfe15534557b4c089f2f521",
+    "bytes": 1072
+  },
+  "pico.js": {
+    "url": "https://raw.githubusercontent.com/nenadmarkus/picojs/master/pico.js",
+    "sha256": "785b981cc79e5fa3f7557dc3fa7773629d7529994d7627de41b77d8687649309",
+    "bytes": 5589
+  }
+}

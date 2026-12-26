@@ -2,6 +2,8 @@
 
 Instalador automatizado do addon de assinatura e controle de contratos para MK Auth.
 
+Versão estável: **interface 2.6.5 / pacote 1.6.3**. Consolida o pacote homologado na Quality: confirmação de contato, atendimento assistido, selfie com validação de rosto e liberação auditada, layout responsivo e visualização/download/impressão do contrato. Veja [as alterações](docs/CHANGELOG-2.6.5.md).
+
 ## O que a instalação faz
 
 - instala o addon em `/opt/mk-auth/admin/addons/contratos`;

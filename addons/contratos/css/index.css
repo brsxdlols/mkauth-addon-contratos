@@ -1070,3 +1070,24 @@ tbody tr:hover {
 @media(max-width:768px){.addon-header{padding:16px 52px 16px 16px}}
 
 .addon-header .theme-selector-container{top:50%;bottom:auto;right:18px;transform:translateY(-50%)}
+
+/* Mobile contract catalogue: contain native date controls and replace wide rows with cards. */
+.conteiner{box-sizing:border-box;width:100%;min-width:0}.contract-filter-panel{box-sizing:border-box;min-width:0;max-width:100%}
+.contract-filter-field input[type=date]{display:block;appearance:none;-webkit-appearance:none;min-inline-size:0;max-inline-size:100%}
+.contract-filter-field input[type=date]::-webkit-date-and-time-value{min-width:0;text-align:left}
+@media(max-width:700px){
+ .conteiner{padding:0 12px}.contract-filter-grid{grid-template-columns:minmax(0,1fr)}
+ .contract-filter-grid .field-search,.contract-filter-grid .field-status{grid-column:auto}
+ .contract-filter-field input,.contract-filter-field select{font-size:16px!important}
+ .contract-filter-panel .contract-clear-period{width:100%}
+ .table-container{display:block;min-width:0;max-width:100%}
+ #clientTable{display:block;width:100%;box-shadow:none;background:transparent;overflow:visible}
+ #clientTable thead{display:none}#clientTable tbody{display:block;width:100%}
+ #clientTable tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;background:var(--table-bg,#fff);border:1px solid var(--border-color,#ddd);border-radius:14px;padding:16px;margin:0 0 14px;box-shadow:0 3px 12px var(--shadow-color,#20354b08)}
+ #clientTable tbody td{display:block;padding:0;border:0;min-width:0;width:auto;text-align:left!important;overflow-wrap:anywhere;font-size:13px}
+ #clientTable tbody td::before{content:attr(data-label);display:block;font-size:10px;letter-spacing:.04em;text-transform:uppercase;color:var(--text-color,#475569);opacity:.75;margin-bottom:4px}
+ #clientTable tbody td:first-child{grid-column:1/-1;font-size:16px;font-weight:600}
+ #clientTable tbody td:nth-child(6){grid-column:1/-1}
+ #clientTable .attach-btn{display:inline-block;max-width:100%;white-space:normal;margin:4px 0;padding:9px 12px}
+ #clientTable .status-text{white-space:normal}.contract-actions{min-width:0}.contract-filter-panel .signature-upload-btn,.contract-filter-panel .backup-btn{white-space:normal}
+}

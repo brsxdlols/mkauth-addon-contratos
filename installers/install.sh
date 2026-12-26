@@ -119,7 +119,7 @@ chown -R www-data:www-data "$STAGE_DIR"
 # Keep local uploads and other unmanaged assets inside the addon as well.
 if [ -d "$TARGET_DIR" ]; then cp -an "$TARGET_DIR/." "$STAGE_DIR/"; fi
 # Preserve local paths, database configuration and diagnostic history on upgrades.
-for local_file in config.php database/conexao.php modelo_contrato_padrao.html modelo_contrato_fidelidade.html; do
+for local_file in config.php database/conexao.php addons.class.php modelo_contrato_padrao.html modelo_contrato_fidelidade.html; do
     if [ -f "$TARGET_DIR/$local_file" ]; then
         cp -a "$TARGET_DIR/$local_file" "$STAGE_DIR/$local_file"
     fi
@@ -169,6 +169,9 @@ grep -q 'MKAUTH-CONTRATOS-MENU-BEGIN' "$ADDON_JS" || fail "atalho do menu nao fo
 [ -f "$TARGET_DIR/functions/contract_history.php" ] || fail "historico de vigencias nao foi instalado"
 [ -f "$TARGET_DIR/renovacao.php" ] || fail "tela de renovacao nao foi instalada"
 [ -s "$TARGET_DIR/vendor/html2pdf.bundle.min.js" ] || fail "gerador local de PDF nao foi instalado"
+[ -s "$TARGET_DIR/vendor/pdfjs/legacy/build/pdf.min.js" ] || fail "visualizador local de PDF nao foi instalado"
+[ -s "$TARGET_DIR/vendor/pdfjs/legacy/build/pdf.worker.min.js" ] || fail "worker local de PDF nao foi instalado"
+[ -s "$TARGET_DIR/js/document-viewer.js" ] || fail "controle de visualizacao de contratos ausente"
 [ -w "$TARGET_DIR/logs" ] || fail "diretorio de diagnostico do envio sem permissao de escrita"
 [ -w "$SIGNATURE_BACKUP_DIR" ] || fail "diretorio de backup da assinatura sem permissao de escrita"
 

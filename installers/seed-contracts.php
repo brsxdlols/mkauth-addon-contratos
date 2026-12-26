@@ -14,5 +14,8 @@ try{
  require_once $addonDir.'/functions/contract_history.php';
  require_once $addonDir.'/functions/attachments.php';
  contratos_ensure_history_schema($conecta);contratos_attachment_schema($conecta);
+ require_once $addonDir.'/functions/contact_verification.php';contratos_contact_schema($conecta);
+ require_once $addonDir.'/functions/selfie_policy.php';contratos_selfie_schema($conecta);
+ require_once $addonDir.'/functions/contact_exception.php';contratos_contact_exception_schema($conecta);
  contratos_seed_models($conecta,$addonDir,in_array('--first-install',$argv,true));$seedDone=true;
 }catch(Throwable $error){if(ob_get_level())ob_end_clean();fwrite(STDERR,'[contratos] Falha no provisionamento: '.$error->getMessage().PHP_EOL);exit(1);}

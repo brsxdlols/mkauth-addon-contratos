@@ -188,12 +188,12 @@ body.pdf-rendering {
 }
 
 .botao-assinar {
-    background-color: #4CAF50;
+    background-color: #195ED5;
     color: white;
 }
 
 .botao-assinar:hover {
-    background-color: #45a049;
+    background-color: #164DB2;
 }
 
 .botao-limpar {

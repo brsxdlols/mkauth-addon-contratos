@@ -64,6 +64,7 @@ include __DIR__.'/functions/dados_index.php';
 
 <body>
     <?php include('../../topo.php'); ?>
+    <?php if($contactPending):?><p role="status" style="max-width:1400px;margin:16px auto;padding:12px;background:#EFF3F9;border-radius:12px"><a href="solicitacoes_contato.php"><?= $contactPending ?> solicitação(ões) de WhatsApp confiável aguardando revisão</a></p><?php endif;?>
 
     <!-- Cabeçalho do Addon -->
     <div class="addon-header">
@@ -257,21 +258,23 @@ include __DIR__.'/functions/dados_index.php';
                         $tempoRestante = $resultado['tempo_restante'];
                     ?>
                         <tr data-status="<?= htmlspecialchars($resultado['status_key'], ENT_QUOTES, 'UTF-8') ?>">
-                            <td style="text-align: left;"><?= htmlspecialchars($resultado['nome_cliente'], ENT_QUOTES, 'UTF-8') ?></td>
-                            <td>
+                            <td data-label="Cliente" style="text-align: left;"><?= htmlspecialchars($resultado['nome_cliente'], ENT_QUOTES, 'UTF-8') ?></td>
+                            <td data-label="Situação">
                                 <span class="status-dot" style="background-color: <?= $resultado['status_color'] ?>;" title="<?= $resultado['status_label'] ?>"></span>
                                 <span class="status-text"><?= $resultado['status_label'] ?></span>
                             </td>
-                            <td><?= $resultado['data_criacao_formatada'] ?></td>
-                            <td><?= $resultado['data_expiracao_formatada'] ?></td>
-                            <td><?= $tempoRestante ?></td>
+                            <td data-label="Início"><?= $resultado['data_criacao_formatada'] ?></td>
+                            <td data-label="Vencimento"><?= $resultado['data_expiracao_formatada'] ?></td>
+                            <td data-label="Tempo restante"><?= $tempoRestante ?></td>
                             <?php
                             $caminhoArquivo=$resultado['caminho_arquivo'];
                             ?>
 
-                            <td>
+                            <td data-label="Contrato e liberações">
                                 <?php if (!$resultado['caminho_arquivo']): ?>
                                 <a class="attach-btn" href="anexar_contrato.php?uuid=<?= rawurlencode($resultado['uuid_cliente']) ?>">Anexar contrato</a>
+                                <br><a class="attach-btn" href="liberar_selfie.php?uuid=<?= rawurlencode($resultado['uuid_cliente']) ?>">Liberação da selfie</a>
+                                <br><a class="attach-btn" href="liberar_contato.php?uuid=<?= rawurlencode($resultado['uuid_cliente']) ?>">Liberar sem validar contato</a>
                                 <?php else: ?>
                                 <a href="<?= htmlspecialchars($caminhoArquivo,ENT_QUOTES,'UTF-8') ?>" target="_blank" title="Abrir documento do contrato">
                                     <img src="images/pdf.png" alt="Contrato" width="23" height="23">
@@ -281,7 +284,7 @@ include __DIR__.'/functions/dados_index.php';
                                 <?php if(!empty($resultado['history_url'])): ?><br><a href="<?= contratos_escape($resultado['history_url']) ?>">Histórico anterior</a><?php endif; ?>
                             </td>
 
-                            <td>
+                            <td data-label="Renovar">
                                 <?php if ($resultado['caminho_arquivo'] && !$resultado['anexado'] && $resultado['status_key'] !== 'pending'): ?>
                                 <button type="button" class="renew-btn" data-uuid="<?= htmlspecialchars($resultado['uuid_cliente'], ENT_QUOTES, 'UTF-8') ?>" data-login="<?= htmlspecialchars($resultado['login'], ENT_QUOTES, 'UTF-8') ?>" data-nome="<?= htmlspecialchars($resultado['nome_cliente'], ENT_QUOTES, 'UTF-8') ?>" title="Renovar a vigência deste contrato">
                                     <i class="bi-pencil-square"></i><span>Renovar</span>
@@ -289,7 +292,7 @@ include __DIR__.'/functions/dados_index.php';
                                 <?php else: ?>--<?php endif; ?>
                             </td>
 
-                            <td>
+                            <td data-label="Excluir">
                                 <?php if ($resultado['caminho_arquivo'] && !$resultado['anexado']): ?>
                                 <i class="bi-trash3-fill" style="font-size: 18px; color: #ff3860 !important; cursor: pointer;"
                                     data-delete-path="<?= htmlspecialchars('/opt/mk-auth' . strtok($resultado['caminho_arquivo'],'?'), ENT_QUOTES, 'UTF-8') ?>"

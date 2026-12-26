@@ -17,9 +17,9 @@ if [ "$(id -u)" -ne 0 ]; then
 fi
 
 if [ -z "$REF" ]; then
-    STABLE_URL="https://raw.githubusercontent.com/$REPOSITORY/main/installers/stable-ref"
+    STABLE_URL="https://raw.githubusercontent.com/$REPOSITORY/main/installers/stable-ref?cache=$(date +%s)"
     if command -v curl >/dev/null 2>&1; then
-        REF=$(curl -fsSL --retry 3 --connect-timeout 15 "$STABLE_URL")
+        REF=$(curl -fsSL -H 'Cache-Control: no-cache' --retry 3 --connect-timeout 15 "$STABLE_URL")
     elif command -v wget >/dev/null 2>&1; then
         REF=$(wget -qO - "$STABLE_URL")
     else echo 'Instale curl ou wget.' >&2; exit 1; fi

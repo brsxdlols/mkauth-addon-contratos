@@ -207,9 +207,31 @@ function tirarselfie() {
         });
 }
 
-function definirSelfie(dataUrl) {
+let selfieProof = '';
+let selfieData = '';
+let selfieValidationId = 0;
+async function definirSelfie(dataUrl) {
+    const validationId = ++selfieValidationId;
+    selfieProof = ''; selfieData = '';
+    setCameraStatus('Verificando a presença de rosto na foto...', false);
+    try {
+        const blob = await (await fetch(dataUrl)).blob();
+        const body = new FormData();
+        body.append('csrf', userData('csrf'));
+        body.append('bf_selecao', userData('bf-selecao'));
+        body.append('selfie', blob, 'selfie.jpg');
+        const response = await fetch('validar_selfie.php', {method:'POST', body, credentials:'same-origin'});
+        const result = await response.json();
+        if (validationId !== selfieValidationId) return;
+        if (!response.ok || result.status !== 'success') throw new Error(result.message || 'Não foi possível validar a foto. Entre em contato com o provedor.');
+        selfieProof = result.proof; selfieData = dataUrl;
+    } catch (error) {
+        if (validationId !== selfieValidationId) return;
+        setCameraStatus(error.message || 'Não foi possível validar a foto. Entre em contato com o provedor.', true);
+        return;
+    }
     const area = document.getElementById('conteudo-selfie');
-    area.innerHTML = `<img src="${dataUrl}" alt="Selfie da contratante">`;
+    area.innerHTML = `<img src="${dataUrl}" alt="Selfie com documento">`;
     area.style.display = 'flex';
     registrarEvento('selfie_ready', String(dataUrl.length));
     finalizaSelfie();
@@ -319,6 +341,8 @@ async function enviarPDF(pdfBlob, uuid, nome) {
 
     formData.append('csrf', userData('csrf'));
     formData.append('uuid', uuid);
+    formData.append('selfie_proof', selfieProof);
+    formData.append('selfie_data', selfieData);
     formData.append('arquivo', pdfBlob, `${uuid}.pdf`);
     const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
     const timeout = setTimeout(() => { if (controller) controller.abort(); }, 120000);

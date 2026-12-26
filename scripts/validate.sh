@@ -72,6 +72,8 @@ grep -q "renewalModalFrame" "$REPOSITORY_DIR/addons/contratos/index.php"
 grep -q "contratos-renovacao-refresh" "$REPOSITORY_DIR/addons/contratos/renovacao.php"
 ! grep -q "window.open" "$REPOSITORY_DIR/addons/contratos/js/index.js"
 [ -s "$REPOSITORY_DIR/addons/contratos/vendor/html2pdf.bundle.min.js" ]
+[ -s "$REPOSITORY_DIR/addons/contratos/vendor/pico/facefinder" ]
+[ -s "$REPOSITORY_DIR/addons/contratos/vendor/pico/LICENSE" ]
 
 echo "Validacao concluida com sucesso."
 

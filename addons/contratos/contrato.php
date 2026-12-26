@@ -32,7 +32,7 @@
 
     // Obtém o IP do usuário
     $ip = getUserIP();
-    $assetVersion = (string) max(filemtime(__DIR__ . '/js/contrato.js'), filemtime(__DIR__ . '/css/contrato.css'));
+    $assetVersion = contratos_asset_version();
 ?>
 
 <!DOCTYPE html>
@@ -41,7 +41,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Assinatura de Contrato</title>
-    <link rel="stylesheet" href="css/contrato.css?v=<?= rawurlencode($assetVersion) ?>">
+    <link rel="stylesheet" href="css/portal.css?v=2.6.5-rc2"><link rel="stylesheet" href="css/contrato.css?v=<?= rawurlencode($assetVersion) ?>">
 </head>
 <body>
     <div class="header">
@@ -119,7 +119,7 @@
         <div class="modal-content">
             <span class="close" onclick="fecharModalOrientacaoSelfie()">&times;</span>
             <h2>Orientações para a Selfie</h2>
-            <img src="images/sobre_self.png" alt="Instruções para a Selfie" style="width:100%; height:auto;">
+            <img src="images/selfie-instruction.svg?v=<?= rawurlencode($assetVersion) ?>" alt="Exemplo: pessoa segurando documento próximo ao rosto" style="width:100%; height:auto;">
             <p>Para prosseguir, permita o acesso à câmera na próxima tela.</p>
             <div class="button-group">
                 <button class="botao-assinar" onclick="abrirModalSelfie()">Continuar</button>

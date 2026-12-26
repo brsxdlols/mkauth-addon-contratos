@@ -1,7 +1,15 @@
 <?php
 require_once __DIR__.'/functions/public_access.php';
-contratos_public_start();
-$sucesso=!empty($_GET['sucesso'])&&!empty($_SESSION['contrato_assinado']);
+try{
+    contratos_public_start();
+    $sucesso=!empty($_GET['sucesso'])&&!empty($_SESSION['contrato_assinado']);
+    if(!$sucesso&&array_key_exists('cpf_cnpj',$_GET)){
+        $document=contratos_public_set_document($_GET['cpf_cnpj']);
+        $_SESSION['contratos_public_prefill']=$document;
+        $_SESSION['contratos_public_auto_consult']=true;
+        session_write_close();header('Location: login.php',true,303);exit;
+    }
+}catch(Throwable$error){contratos_public_error($error);}
 if(!$sucesso)require __DIR__.'/functions/dados_contrato.php';
 else session_write_close();
 ?>
@@ -13,12 +21,12 @@ else session_write_close();
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= $sucesso ? 'Contrato Assinado!' : 'Bem-vindo(a)' ?></title>
-    <link rel="stylesheet" href="css/login.css">
+    <link rel="stylesheet" href="css/portal.css?v=<?= rawurlencode(contratos_asset_version()) ?>"><link rel="stylesheet" href="css/login.css?v=<?= rawurlencode(contratos_asset_version()) ?>">
     <link href="../../estilos/bi-icons.css" rel="stylesheet" type="text/css" />
 </head>
 
-<body>
-<div class="welcome-container">
+<body class="contract-portal">
+<main class="welcome-container"><img class="provider-logo" src="/mkfiles/logo.jpg" alt="Logo do provedor">
     <?php if ($sucesso): ?>
         <!-- Mensagem de Sucesso -->
         <div class="success-icon">
@@ -32,12 +40,12 @@ else session_write_close();
         <p class="explanation">
             <strong>Obrigado por confiar em nossos serviços!</strong>
         </p>
-        <button class="confirm-button" onclick="window.location.href='login.php'" style="background: #28a745;">
+        <button class="confirm-button" onclick="window.location.href='login.php'">
             Voltar ao Início
         </button>
     <?php else: ?>
         <!-- Mensagem de Boas-Vindas -->
-        <p class="welcome-message">Olá, <?= htmlspecialchars($nomeresumido) ?>! Seja bem-vindo!</p>
+        <p class="welcome-message">Olá, <?= htmlspecialchars($nomeresumido,ENT_QUOTES,'UTF-8') ?>! Vamos começar?</p>
         <p class="explanation">
             Estamos prontos para atualizar o seu contrato de serviço conosco. <br>
             Este processo é simples e consiste em duas etapas:
@@ -51,12 +59,11 @@ else session_write_close();
         </p>
 
      <!-- Imagem de instruções -->
-     <img src="images/sobre_self.png" alt="Instruções de Captura" class="instruction-image">
+     <img src="images/selfie-instruction.svg?v=<?= rawurlencode(contratos_asset_version()) ?>" alt="Exemplo: pessoa segurando documento próximo ao rosto" class="instruction-image">
 
         <form method="post" action="contrato.php"><input type="hidden" name="bf_selecao" value="<?= htmlspecialchars($bfMultiToken,ENT_QUOTES,'UTF-8') ?>"><input type="hidden" name="csrf" value="<?= htmlspecialchars($publicCsrf,ENT_QUOTES,'UTF-8') ?>"><button class="confirm-button">Vamos Iniciar?</button></form>
     <?php endif; ?>
-</div>
-<script src="js/welcome.js"></script>
+</main>
 </body>
 
 </html>

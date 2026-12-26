@@ -9,6 +9,7 @@ let beacon;
 let sent;
 class FixtureFormData { constructor(){this.values=new Map();} append(key,value){this.values.set(key,value);} }
 const context = vm.createContext({URLSearchParams, FormData:FixtureFormData, setTimeout:()=>1, clearTimeout:()=>{},
+ selfieProof:'fixture-selfie-proof',selfieData:'data:image/png;base64,fixture',
  document:{getElementById:()=>({getAttribute:name=>attrs[name]||'',dataset:{bfSelecao:'selection-capability'}})},
  navigator:{sendBeacon:(url,body)=>{beacon={url,body};return true;}},
  fetch:async(url,options)=>{sent={url,options};return {ok:true,text:async()=>'{"status":"success"}'};}
@@ -24,6 +25,8 @@ async function run(){
  assert.equal(sent.options.body.values.get('bf_selecao'),'selection-capability');
  assert.equal(sent.options.body.values.get('csrf'),'public-csrf');
  assert.equal(sent.options.body.values.get('uuid'),'installation-4');
+ assert.equal(sent.options.body.values.get('selfie_proof'),'fixture-selfie-proof');
+ assert.equal(sent.options.body.values.get('selfie_data'),'data:image/png;base64,fixture');
  const script=fs.readFileSync(path.join(root,'js/index.js'),'utf8');
  const queue=[];const urls=[];const table={setAttribute(){},removeAttribute(){}};
  const elements={searchInput:{value:'12345678901'},filterSelect:{value:'todos'},pageSize:{value:'25'},expiryFrom:{value:'2026-12-01'},expiryUntil:{value:'2026-12-31',setCustomValidity(){},reportValidity(){return true;}},clientTable:table};

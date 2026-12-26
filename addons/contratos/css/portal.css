@@ -1,0 +1,8 @@
+:root{--contract-primary:#195ED5;--contract-primary-hover:#164DB2;--contract-background:#EFF3F9;--contract-heading:#17334D;--contract-text:#475569;--contract-border:#D9E2EF;--contract-success:#047857}
+.contract-portal{margin:0;background:var(--contract-background);color:var(--contract-text);font:15px/1.55 Arial,sans-serif;-webkit-text-size-adjust:100%}
+.contract-portal *{box-sizing:border-box}.contract-portal h1,.contract-portal h2,.contract-portal h3{color:var(--contract-heading)}
+.contract-portal input,.contract-portal select,.contract-portal button{font:inherit}.contract-portal button{background:var(--contract-primary);color:#fff;border:0;border-radius:10px;min-height:44px;padding:11px 16px;font-weight:600;cursor:pointer;transition:background-color .15s}
+.contract-portal button:hover{background:var(--contract-primary-hover)}.contract-portal button:disabled{background:#E2E8F0;color:#64748B;cursor:not-allowed}
+.contract-portal a{color:var(--contract-primary)}.contract-portal :is(a,button,input,select):focus-visible{outline:3px solid #93B6F3;outline-offset:3px}
+.provider-logo{display:block;width:auto;max-width:200px;max-height:90px;object-fit:contain;margin:0 auto 24px}
+@media(prefers-reduced-motion:reduce){.contract-portal *{transition:none!important;scroll-behavior:auto!important}}

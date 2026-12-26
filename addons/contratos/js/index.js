@@ -65,14 +65,14 @@ function renderizarTabela(contratos) {
         const login = escapeAttribute(item.login);
         const nome = escapeAttribute(item.nome_cliente);
         return `<tr data-status="${escapeAttribute(item.status_key)}">
-            <td style="text-align:left">${escapeHtml(item.nome_cliente)}</td>
-            <td><span class="status-dot" style="background-color:${escapeAttribute(item.status_color)}"></span><span class="status-text">${escapeHtml(item.status_label)}</span></td>
-            <td>${escapeHtml(item.data_criacao_formatada)}</td>
-            <td>${escapeHtml(item.data_expiracao_formatada)}</td>
-            <td>${escapeHtml(item.tempo_restante)}</td>
-            <td>${!item.caminho_arquivo ? '<a class="attach-btn" href="anexar_contrato.php?uuid=' + encodeURIComponent(item.uuid_cliente) + '">Anexar contrato</a>' : '<a href="' + escapeAttribute(pdfURL) + '" target="_blank" rel="noopener">Abrir contrato</a>' + (item.anexado ? '<small class="attachment-label">Anexado</small>' : '')}${item.history_url ? '<br><a href="' + escapeAttribute(item.history_url) + '">Histórico anterior</a>' : ''}</td>
-            <td>${item.caminho_arquivo && !item.anexado && item.status_key !== 'pending' ? '<button type="button" class="renew-btn" data-uuid="' + uuid + '" data-login="' + login + '" data-nome="' + nome + '">Renovar</button>' : '--'}</td>
-            <td>${item.caminho_arquivo && !item.anexado ? '<i class="bi-trash3-fill" style="color:#ff3860;cursor:pointer" data-delete-path="/opt/mk-auth' + escapeAttribute(pdfURL.split('?')[0]) + '" title="Excluir o contrato atual"></i>' : '--'}</td>
+            <td data-label="Cliente" style="text-align:left">${escapeHtml(item.nome_cliente)}</td>
+            <td data-label="Situação"><span class="status-dot" style="background-color:${escapeAttribute(item.status_color)}"></span><span class="status-text">${escapeHtml(item.status_label)}</span></td>
+            <td data-label="Início">${escapeHtml(item.data_criacao_formatada)}</td>
+            <td data-label="Vencimento">${escapeHtml(item.data_expiracao_formatada)}</td>
+            <td data-label="Tempo restante">${escapeHtml(item.tempo_restante)}</td>
+            <td data-label="Contrato e liberações">${!item.caminho_arquivo ? '<a class="attach-btn" href="anexar_contrato.php?uuid=' + encodeURIComponent(item.uuid_cliente) + '">Anexar contrato</a><br><a class="attach-btn" href="liberar_selfie.php?uuid=' + encodeURIComponent(item.uuid_cliente) + '">Liberação da selfie</a><br><a class="attach-btn" href="liberar_contato.php?uuid=' + encodeURIComponent(item.uuid_cliente) + '">Liberar sem validar contato</a>' : '<a href="' + escapeAttribute(pdfURL) + '" target="_blank" rel="noopener">Abrir contrato</a>' + (item.anexado ? '<small class="attachment-label">Anexado</small>' : '')}${item.history_url ? '<br><a href="' + escapeAttribute(item.history_url) + '">Histórico anterior</a>' : ''}</td>
+            <td data-label="Renovar">${item.caminho_arquivo && !item.anexado && item.status_key !== 'pending' ? '<button type="button" class="renew-btn" data-uuid="' + uuid + '" data-login="' + login + '" data-nome="' + nome + '">Renovar</button>' : '--'}</td>
+            <td data-label="Excluir">${item.caminho_arquivo && !item.anexado ? '<i class="bi-trash3-fill" style="color:#ff3860;cursor:pointer" data-delete-path="/opt/mk-auth' + escapeAttribute(pdfURL.split('?')[0]) + '" title="Excluir o contrato atual"></i>' : '--'}</td>
         </tr>`;
     }).join('');
 }

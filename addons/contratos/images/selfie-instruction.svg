@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" role="img" aria-labelledby="title description">
+  <title id="title">Como posicionar o documento na selfie</title>
+  <desc id="description">Pictograma de uma pessoa sem características de gênero segurando um documento ao lado do rosto.</desc>
+  <rect width="640" height="420" rx="28" fill="#EFF3F9"/>
+  <g stroke="#195ED5" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="250" cy="138" r="59" fill="#D8E6FA"/>
+    <path d="M118 367v-37c0-69 52-113 132-113s132 44 132 113v37" fill="#D8E6FA"/>
+    <rect x="351" y="103" width="183" height="130" rx="17" fill="#FFFFFF"/>
+    <circle cx="391" cy="147" r="15" fill="#D8E6FA" stroke-width="5"/>
+    <path d="M369 191v-7c0-13 8-21 22-21s22 8 22 21v7" fill="#D8E6FA" stroke-width="5"/>
+    <path d="M438 143h69M438 165h51M438 187h59" fill="none" stroke-width="6"/>
+    <path d="M350 299l106-55 49-54v-27c0-11 7-18 16-18s16 7 16 18v44c0 13-5 24-13 34l-83 105c-18 23-40 29-64 16" fill="#D8E6FA"/>
+    <path d="M505 190h28" fill="none" stroke-width="6"/>
+  </g>
+  <g stroke="#8FB5EF" stroke-width="5" stroke-linecap="round" fill="none">
+    <path d="M171 66h-25v26M329 66h-25M146 184v25h25"/>
+  </g>
+</svg>
