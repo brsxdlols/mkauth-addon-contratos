@@ -2,7 +2,7 @@
 
 Instalador automatizado do addon de assinatura e controle de contratos para MK Auth.
 
-Versão estável **2.6.6** (pacote **1.6.4**). Esta versão corrige o controle de acesso aos backups, o consumo das liberações de assinatura e o cálculo da vigência. Consulte as [notas da versão](docs/CHANGELOG-2.6.6.md).
+Versão estável **2.6.7** (pacote **1.6.5**). Após confirmar os quatro últimos dígitos do contato, o cliente segue diretamente para a seleção de instalações. Consulte as [notas da versão](docs/CHANGELOG-2.6.7.md).
 
 ## O que a instalação faz
 

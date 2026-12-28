@@ -57,10 +57,10 @@ with tempfile.TemporaryDirectory(prefix='contracts-http-') as name:
         code,h,body=form('confirmar_contato.php',{'csrf':csrf,'contact':choice,'digits':'0000'});assert code==200 and b'Confira' in body
         choice=re.search(rb'name="contact" value="([a-f0-9]+)"',body)[1].decode()
         code,h,body=form('confirmar_contato.php',{'csrf':csrf,'contact':choice,'digits':'4321'});assert code==303
-        code,h,body=request('contato_confiavel.php');assert code==200
+        assert h['Location']=='escolher_instalacao.php',h['Location']
+        code,h,body=request(h['Location']);assert code==200 and body.count(b'<article')==10
+        assert b'Seu WhatsApp' not in body
         csrf=re.search(rb'name="csrf" value="([a-f0-9]+)"',body)[1].decode()
-        code,h,body=form('contato_confiavel.php',{'csrf':csrf,'action':'skip'});assert code==303
-        code,h,body=request('escolher_instalacao.php');assert code==200 and body.count(b'<article')==10
         code,h,body=request('contrato.php');assert code==409,'Missing installation selection must not choose the first row'
         for number in [1,3,8,9,10]:
             code,h,body=form('selecionar_instalacao.php',{'csrf':csrf,'cliente_id':number});assert code==409,(number,code)

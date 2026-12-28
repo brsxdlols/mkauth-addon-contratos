@@ -20,7 +20,7 @@ try {
             $_SESSION['contratos_contact_proof']=array('document'=>$document,'contact'=>hash('sha256',(string)$number),'expires'=>time()+3600);
             unset($_SESSION['contratos_contact_challenge']);
             $_SESSION['contratos_public_csrf']=bin2hex(random_bytes(32));
-            session_write_close();header('Location: contato_confiavel.php',true,303);exit;
+            session_write_close();header('Location: escolher_instalacao.php',true,303);exit;
         }
     }
     $choices=array();foreach($numbers as$number=>$label)$choices[bin2hex(random_bytes(16))]=(string)$number;

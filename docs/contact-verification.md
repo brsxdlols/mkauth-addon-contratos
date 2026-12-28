@@ -1,4 +1,4 @@
-# Confirmação de contato — candidato 2.6.5-rc1
+# Confirmação de contato — 2.6.7
 
 O CPF/CNPJ digitado ou recebido pelo link legado conduz à confirmação dos quatro últimos dígitos de um celular cadastrado. Na ausência de celular válido nos cadastros ativos, usa-se o telefone fixo. Sem contato disponível, a consulta pública permanece bloqueada e orienta atendimento pelo provedor.
 
@@ -6,7 +6,7 @@ A confirmação de qualquer contato existente libera a seleção dos cadastros d
 
 São permitidas cinco tentativas por documento e sessenta por IP em quinze minutos. Contadores persistem no banco entre sessões, sem armazenar documento ou IP em texto nesses contadores. A tabela própria de limites é provisionada pelo instalador e limpa registros expirados durante as verificações; não há novo cron. A indisponibilidade da proteção bloqueia a confirmação.
 
-Após confirmar o contato, o cliente pode solicitar o registro de outro WhatsApp. A solicitação aparece no Controle de Contratos, respeitando a permissão nativa de clientes e os grupos do operador. O número nativo não é substituído. O operador deve verificar a solicitação e atualizar o cadastro pelo fluxo nativo quando apropriado; marcar como revisada apenas encerra o aviso. Até três solicitações por documento/dia são aceitas. Nenhuma mensagem externa é enviada por essa funcionalidade.
+Após confirmar o contato, o cliente segue diretamente para a seleção de instalações. A tela opcional de WhatsApp confiável deixa de aparecer nesse fluxo. O painel continua disponível para revisar solicitações existentes. A solicitação aparece no Controle de Contratos, respeitando a permissão nativa de clientes e os grupos do operador. O número nativo não é substituído. O operador deve verificar a solicitação e atualizar o cadastro pelo fluxo nativo quando apropriado; marcar como revisada apenas encerra o aviso. Até três solicitações por documento/dia são aceitas. Nenhuma mensagem externa é enviada por essa funcionalidade.
 
 Quatro dígitos constituem uma verificação adicional limitada, não comprovam posse do telefone nem substituem autenticação forte. O prefixo é exibido conforme solicitado. O link legado pode já ter registrado o CPF no primeiro acesso ao servidor/proxy; o redirecionamento limpo e Referrer-Policy não removem logs anteriores.
 
