@@ -5,14 +5,23 @@ $downloadGroups=contratos_admin_scope($conecta);
 if(session_status()===PHP_SESSION_ACTIVE)session_write_close();
 
 // Buscar todos os clientes com contratos
-$sql = "SELECT c.nome AS nome_cliente, c.contrato, c.uuid_cliente, c.grupo, sc.nome AS nome_contrato
-        FROM sis_cliente c
-        LEFT JOIN sis_contrato sc ON c.contrato = sc.codigo
-        WHERE c.cli_ativado = 's'
-        ORDER BY c.nome ASC";
-
-$resultado = $conecta->query($sql);
-
+require_once __DIR__.'/functions/backup_export.php';
+if (isset($_GET['arquivo'])) {
+    $uuid=(string)($_GET['uuid'] ?? '');
+    $client=contratos_admin_assert_client($conecta,$uuid);
+    if ($client['cli_ativado']!=='s') throw new DomainException('Cadastro inativo.',404);
+    foreach (contratos_existing_documents(CONTRATOS_DIR,$uuid) as $path) {
+        if (basename($path)!==$_GET['arquivo'] || !is_readable($path)) continue;
+        header('Content-Type: application/octet-stream');
+        header('X-Content-Type-Options: nosniff');
+        header('Content-Disposition: attachment; filename="'.basename($path).'"');
+        header('Content-Length: '.filesize($path));
+        readfile($path);
+        exit;
+    }
+    throw new DomainException('Documento indisponível.',404);
+}
+$resultado = contratos_backup_rows($conecta);
 if (!$resultado) {
     die('<!DOCTYPE html>
     <html lang="pt-BR">
@@ -288,43 +297,26 @@ $html = '<!DOCTYPE html>
 $contratos = [];
 $totalContratos = 0;
 
-while ($row = $resultado->fetch_assoc()) {
-    if(!contratos_admin_client_allowed($row,$downloadGroups)||!contratos_uuid_valid((string)$row['uuid_cliente']))continue;
-    // Caminho da pasta do cliente onde o PDF deve ser buscado
-    $pastaContrato = CONTRATOS_DIR . $row['uuid_cliente'] . "/";
+foreach (contratos_backup_files($resultado,$downloadGroups,CONTRATOS_DIR) as list($row,$arquivo)) {
+    $nomeCliente = htmlspecialchars($row['nome_cliente'], ENT_QUOTES, 'UTF-8');
+    $nomeContrato = htmlspecialchars($row['nome_contrato'] ?? 'Anexado', ENT_QUOTES, 'UTF-8');
+    $nomeArquivo = basename($arquivo);
 
-    // Busca arquivos que começam com 'contrato_' e terminam com '.pdf'
-    $arquivos = contratos_existing_documents(CONTRATOS_DIR,(string)$row['uuid_cliente']);
+    $urlArquivo = 'backup_contratos.php?uuid='.rawurlencode($row['uuid_cliente']).'&amp;arquivo='.rawurlencode($nomeArquivo);
 
-    // Verifica se foram encontrados arquivos
-    if (!empty($arquivos)) {
-        foreach ($arquivos as $arquivo) {
-            if (file_exists($arquivo) && is_readable($arquivo)) {
-                $nomeCliente = htmlspecialchars($row['nome_cliente'], ENT_QUOTES, 'UTF-8');
-                $nomeContrato = htmlspecialchars($row['nome_contrato'], ENT_QUOTES, 'UTF-8');
-                $nomeArquivo = basename($arquivo);
+    $html .= '<div class="item">
+        <div class="item-info">
+            <div class="item-name">' . $nomeCliente . '</div>
+            <div class="item-code">Contrato: ' . $nomeContrato . ' | ' . htmlspecialchars($nomeArquivo, ENT_QUOTES, 'UTF-8') . '</div>
+        </div>
+        <div class="item-action">
+            <a href="' . $urlArquivo . '" class="download-btn" download target="_blank" data-index="' . $totalContratos . '">
+                📥 Baixar documento
+            </a>
+        </div>
+    </div>';
 
-                // Detectar protocolo
-                $protocol = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off' || $_SERVER['SERVER_PORT'] == 443) ? "https" : "http";
-                $baseURL = $protocol . '://' . $_SERVER['HTTP_HOST'];
-                $urlArquivo = $baseURL . '/admin/arquivos/' . htmlspecialchars($row['uuid_cliente'], ENT_QUOTES, 'UTF-8') . '/' . htmlspecialchars($nomeArquivo, ENT_QUOTES, 'UTF-8');
-
-                $html .= '<div class="item">
-                    <div class="item-info">
-                        <div class="item-name">' . $nomeCliente . '</div>
-                        <div class="item-code">Contrato: ' . $nomeContrato . ' | ' . htmlspecialchars($nomeArquivo, ENT_QUOTES, 'UTF-8') . '</div>
-                    </div>
-                    <div class="item-action">
-                        <a href="' . $urlArquivo . '" class="download-btn" download target="_blank" data-index="' . $totalContratos . '">
-                            📥 Baixar PDF
-                        </a>
-                    </div>
-                </div>';
-
-                $totalContratos++;
-            }
-        }
-    }
+    $totalContratos++;
 }
 
 $resultado->free();

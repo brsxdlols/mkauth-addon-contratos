@@ -41,7 +41,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Assinatura de Contrato</title>
-    <link rel="stylesheet" href="css/portal.css?v=2.6.5-rc2"><link rel="stylesheet" href="css/contrato.css?v=<?= rawurlencode($assetVersion) ?>">
+    <link rel="stylesheet" href="css/portal.css?v=2.6.6"><link rel="stylesheet" href="css/contrato.css?v=<?= rawurlencode($assetVersion) ?>">
 </head>
 <body>
     <div class="header">

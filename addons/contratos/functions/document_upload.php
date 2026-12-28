@@ -2,7 +2,7 @@
 require_once __DIR__.'/installation_selection.php';
 require_once __DIR__.'/pdf_render_validation.php';
 // BF-CONTRATO-UPLOAD-PROTECTION-v1.7.2: shared with manual attachments.
-function contratos_store_signed_pdf($temporaryUpload,$size,$uuid,$base,$history,$move=null) {
+function contratos_store_signed_pdf($temporaryUpload,$size,$uuid,$base,$history,$move=null,$exceptions=array()) {
     clearstatcache(true,$temporaryUpload);
     if(!contratos_uuid_valid($uuid)||$size<1000||$size>40*1024*1024||!is_file($temporaryUpload)||filesize($temporaryUpload)!==$size)throw new DomainException('Arquivo vazio, incompleto ou acima do limite.',422);
     if(file_get_contents($temporaryUpload,false,null,0,5)!=='%PDF-')throw new DomainException('O arquivo recebido não é um PDF válido.',415);
@@ -34,7 +34,7 @@ function contratos_store_signed_pdf($temporaryUpload,$size,$uuid,$base,$history,
         $mover=$move?:function($from,$to){return move_uploaded_file($from,$to);};
         if(!$mover($temporaryUpload,$temporary)||!is_file($temporary)||filesize($temporary)!==$size)throw new RuntimeException('PDF staging failed');
         @chmod($temporary,0664);
-        $record=array('schema'=>1,'operation'=>'digital_signature_received','uuid'=>$uuid,'received_at'=>date('c'),'bytes'=>$size,'sha256'=>hash_file('sha256',$temporary));
+        $record=array('schema'=>1,'exceptions'=>$exceptions,'operation'=>'digital_signature_received','uuid'=>$uuid,'received_at'=>date('c'),'bytes'=>$size,'sha256'=>hash_file('sha256',$temporary));
         $fh=@fopen($pending,'x');if(!$fh)throw new RuntimeException('Recovery intent unavailable');$intentOwned=true;
         $payload="<?php http_response_code(404);exit; ?>\n".json_encode($record);
         try {if(fwrite($fh,$payload)!==strlen($payload)||!fflush($fh))throw new RuntimeException('Recovery intent write failed');if(function_exists('fsync')&&!fsync($fh))throw new RuntimeException('Recovery intent sync failed');}finally{fclose($fh);}

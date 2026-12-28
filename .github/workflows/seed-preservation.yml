@@ -4,7 +4,7 @@ on:
     paths:
       - 'installers/**'
       - 'scripts/**'
-      - 'addons/contratos/database/conexao.php'
+      - 'addons/contratos/**'
       - '.github/workflows/seed-preservation.yml'
   pull_request:
 jobs:
@@ -23,7 +23,7 @@ jobs:
           --health-interval=10s --health-timeout=5s --health-retries=10
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y php-cli php-mysql php-gd
+      - run: sudo apt-get update && sudo apt-get install -y php-cli php-mysql php-gd php-zip
       - run: sh scripts/validate.sh
       - run: php scripts/test-seed-preservation.php installers/seed-contracts-lib.php addons/contratos
         env:
@@ -32,6 +32,12 @@ jobs:
           TEST_SQL_PASSWORD: fixture-only-password
           TEST_SQL_PORT: '33306'
       - run: php scripts/test-multicadastro-sql.php
+        env:
+          TEST_SQL_HOST: 127.0.0.1
+          TEST_SQL_USER: root
+          TEST_SQL_PASSWORD: fixture-only-password
+          TEST_SQL_PORT: '33306'
+      - run: php scripts/test-contact-sql.php
         env:
           TEST_SQL_HOST: 127.0.0.1
           TEST_SQL_USER: root

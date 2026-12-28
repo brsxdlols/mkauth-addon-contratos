@@ -1,7 +1,9 @@
 <?php
 // Only a randomly named disposable database is changed by this test.
 mysqli_report(MYSQLI_REPORT_ERROR|MYSQLI_REPORT_STRICT);
-require $argv[1].'/include/configure.php';require $argv[1].'/include/conexao.php';$db=$LOADMYSQL;
+if(isset($argv[1])){require $argv[1].'/include/configure.php';require $argv[1].'/include/conexao.php';$db=$LOADMYSQL;}
+elseif(getenv('TEST_SQL_PASSWORD')){$db=new mysqli(getenv('TEST_SQL_HOST')?:'127.0.0.1',getenv('TEST_SQL_USER')?:'root',getenv('TEST_SQL_PASSWORD'),null,(int)(getenv('TEST_SQL_PORT')?:3306));}
+else{echo "SKIP explicit isolated database connection absent\n";exit;}
 require __DIR__.'/../addons/contratos/functions/contact_verification.php';
 require __DIR__.'/../addons/contratos/functions/selfie_policy.php';
 require __DIR__.'/../addons/contratos/functions/contact_exception.php';
@@ -34,5 +36,30 @@ try{
  $hash=hash('sha256','11999994321');$document='12345678901';$whatsapp='21988881234';
  $s=$db->prepare('INSERT IGNORE INTO addon_contratos_contact_requests(document,whatsapp,verified_contact_hash,created) VALUES(?,?,?,UTC_TIMESTAMP())');$s->bind_param('sss',$document,$whatsapp,$hash);$s->execute();$s->execute();$s->close();
  checkContact((int)$db->query('SELECT COUNT(*) FROM addon_contratos_contact_requests')->fetch_row()[0]===1);
+ require_once __DIR__.'/../addons/contratos/functions/signature_completion.php';
+ foreach (array(
+     array('2028-01-31',1,'2028-02-29'),
+     array('2027-01-29',1,'2027-02-28'),
+     array('2028-02-29',12,'2029-02-28'),
+     array('2027-08-30',6,'2028-02-29'),
+     array('2027-12-31',1,'2028-01-31')
+ ) as list($start,$term,$end)) {
+     checkContact(contratos_save_history($db,'sample','test',$term,'tester',$start));
+     checkContact(contratos_get_latest_history($db,'sample')['end_date']===$end);
+ }
+ checkContact(!contratos_save_history($db,'sample','test',7,'tester','2027-01-01'));
+ $db->query("UPDATE addon_contratos_contact_exceptions SET expires=UTC_TIMESTAMP()+INTERVAL 1 DAY, consumed=NULL, revoked=NULL WHERE id=".(int)$id);
+ $db->query("INSERT INTO addon_contratos_selfie_exceptions(uuid,authorized_by,authorized_at,expires) VALUES('fixture-contract','test',UTC_TIMESTAMP(),UTC_TIMESTAMP()+INTERVAL 1 DAY)");
+ $photo=$db->insert_id;
+ try {
+     contratos_finish_signature($db,'fixture-contract','login',$id,$photo+1,'2027-01-01');
+     throw new LogicException('Invalid selfie accepted');
+ } catch(RuntimeException $e) {checkContact($e->getMessage()==='Exception no longer available');}
+ checkContact(contratos_contact_exception_valid($db,$id,'fixture-contract'));
+ checkContact(!contratos_get_latest_history($db,'fixture-contract'));
+ checkContact(contratos_finish_signature($db,'fixture-contract','login',$id,$photo,'2027-01-01'));
+ checkContact(!contratos_contact_exception_valid($db,$id,'fixture-contract') && !contratos_selfie_exception($db,'fixture-contract'));
+ checkContact(contratos_get_latest_history($db,'fixture-contract')['end_date']==='2028-01-01');
+ echo "PASS transaction rollback, exact grants, history, shortened terms, month ends and leap years\n";
  echo "PASS real SQL: idempotent schema, mobile choices, fixed fallback, inactive exclusion, masking, persistent five-attempt limit, window reset, duplicate request prevention\n";
-}finally{$db->select_db($original);$db->query('DROP DATABASE `'.$name.'`');}
+}finally{if($original)$db->select_db($original);$db->query('DROP DATABASE `'.$name.'`');}

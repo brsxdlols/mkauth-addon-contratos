@@ -14,7 +14,7 @@ with tempfile.TemporaryDirectory(prefix='contracts-http-') as name:
     (addon/'addons.class.php').write_text("<?php session_name('MKA_FIXTURE_ADMIN');session_start();")
     (addon/'functions/native_contract_renderer.php').write_text("<?php function mka_native_contract_render($db,$login,$text){return $text;}")
     shutil.copyfile(addon/'functions/contract_history.php',addon/'functions/history.original.php')
-    (addon/'functions/contract_history.php').write_text("<?php function contratos_save_history($db,$uuid,$login,$duration,$user,$start,$notes){return file_put_contents(CONTRACT_FIXTURE_HISTORY,json_encode(array('uuid_cliente'=>$uuid,'login'=>$login,'start_date'=>$start,'end_date'=>date('Y-m-d',strtotime('+12 months',strtotime($start))))).PHP_EOL,FILE_APPEND|LOCK_EX)!==false;}require_once __DIR__.'/history.original.php';")
+    (addon/'functions/contract_history.php').write_text("<?php function contratos_ensure_history_schema($db){} function contratos_save_history($db,$uuid,$login,$duration,$user,$start,$notes){return file_put_contents(CONTRACT_FIXTURE_HISTORY,json_encode(array('uuid_cliente'=>$uuid,'login'=>$login,'start_date'=>$start,'end_date'=>date('Y-m-d',strtotime('+12 months',strtotime($start))))).PHP_EOL,FILE_APPEND|LOCK_EX)!==false;}require_once __DIR__.'/history.original.php';")
     # Detector algorithm is exercised separately against a real face and blank photos.
     (addon/'functions/selfie_face.php').write_text('<?php function contratos_selfie_has_face($bytes){return true;}')
     (addon/'send_sms.php').write_text('<?php function send_sms($message){}')
@@ -167,7 +167,7 @@ with tempfile.TemporaryDirectory(prefix='contracts-http-') as name:
         code,h,body=request('escolher_instalacao.php');csrf=re.search(rb'name="csrf" value="([a-f0-9]+)"',body)[1].decode()
         assisted_grant=select(2);verify_photo(assisted_grant)
         code,h,body=upload('installation-2',assisted_grant);assert code==201,(code,body[:120])
-        records=json.loads((root/'contact-exceptions.json').read_text());assert all(x['consumed']for x in records),'Release not consumed after signing'
+        records=json.loads((root/'contact-exceptions.json').read_text());assert records[-1]['consumed'] and all(x['revoked'] and not x['consumed'] for x in records[:-1]),'Release not consumed after signing'
         code,h,body=request(assisted);assert code==403,'Consumed assisted link reused'
         code,h,body=request('boas_vindas.php?cpf_cnpj=987.654.321-00');assert code==303 and h['Location']=='login.php'
         code,h,body=request('login.php');assert code==200 and b'data-auto-submit="1"'in body and b'98765432100'in body and b'<noscript>'in body

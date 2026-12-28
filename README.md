@@ -2,7 +2,7 @@
 
 Instalador automatizado do addon de assinatura e controle de contratos para MK Auth.
 
-Versão estável: **interface 2.6.5 / pacote 1.6.3**. Consolida o pacote homologado na Quality: confirmação de contato, atendimento assistido, selfie com validação de rosto e liberação auditada, layout responsivo e visualização/download/impressão do contrato. Veja [as alterações](docs/CHANGELOG-2.6.5.md).
+Versão estável **2.6.6** (pacote **1.6.4**). Esta versão corrige o controle de acesso aos backups, o consumo das liberações de assinatura e o cálculo da vigência. Consulte as [notas da versão](docs/CHANGELOG-2.6.6.md).
 
 ## O que a instalação faz
 

@@ -9,6 +9,12 @@ done
 
 if command -v php >/dev/null 2>&1; then
     php "$REPOSITORY_DIR/scripts/test-contract-engine.php" "$REPOSITORY_DIR/addons/contratos/functions/native_contract_engine.php"
+    if php -r 'exit(extension_loaded("zip") ? 0 : 1);'; then
+        php "$REPOSITORY_DIR/scripts/test-backup-export.php"
+        if command -v python3 >/dev/null 2>&1; then python3 "$REPOSITORY_DIR/scripts/test-backup-workers.py"; fi
+    fi
+    if php -r 'exit(extension_loaded("gd") ? 0 : 1);'; then php "$REPOSITORY_DIR/scripts/test-selfie-face.php" "$REPOSITORY_DIR/scripts/fixtures/astronaut-test.png"; fi
+    php "$REPOSITORY_DIR/scripts/test-provider-support.php"
     php "$REPOSITORY_DIR/scripts/test-attachments.php"
     php "$REPOSITORY_DIR/scripts/test-pdf-blank.php"
     php "$REPOSITORY_DIR/scripts/test-installation-selection.php"

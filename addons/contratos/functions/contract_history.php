@@ -64,7 +64,7 @@ if (!function_exists('contratos_get_latest_history')) {
             return null;
         }
 
-        $result = mysqli_query($db, "SELECT * FROM sis_contrato_historico WHERE " . implode(' OR ', $parts) . " ORDER BY end_date DESC, id DESC LIMIT 1");
+        $result = mysqli_query($db, "SELECT * FROM sis_contrato_historico WHERE " . implode(' OR ', $parts) . " ORDER BY id DESC LIMIT 1");
         if (!$result) {
             return null;
         }
@@ -79,15 +79,14 @@ if (!function_exists('contratos_save_history')) {
         contratos_ensure_history_schema($db);
         $duration = (int) $duration;
         if (!in_array($duration, contratos_allowed_durations(), true)) {
-            $duration = 12;
+            return false;
         }
         $startDate = $startDate ?: date('Y-m-d');
         $startObject = DateTime::createFromFormat('Y-m-d', $startDate);
         if (!$startObject || $startObject->format('Y-m-d') !== $startDate) {
             return false;
         }
-        $endObject = clone $startObject;
-        $endObject->modify('+' . $duration . ' months');
+        $endObject = contratos_end_date($startObject,$duration);
 
         $uuidSql = mysqli_real_escape_string($db, trim((string) $uuid));
         $loginSql = mysqli_real_escape_string($db, trim((string) $login));
@@ -116,4 +115,12 @@ if (!function_exists('contratos_temporal_status')) {
         }
         return array('key' => 'active', 'label' => 'ATIVO', 'color' => '#35b779', 'days' => $days);
     }
+}
+
+function contratos_end_date($startObject,$duration) {
+    $endObject = clone $startObject;
+    $day = (int)$startObject->format('j');
+    $endObject->modify('first day of this month')->modify('+' . $duration . ' months');
+    $endObject->setDate((int)$endObject->format('Y'), (int)$endObject->format('n'), min($day, (int)$endObject->format('t')));
+    return $endObject;
 }

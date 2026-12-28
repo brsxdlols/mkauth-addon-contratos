@@ -24,9 +24,19 @@ try {
     require_once __DIR__.'/functions/document_upload.php';
     require_once __DIR__.'/functions/contract_history.php';
     // Preserve the existing term only for NEW signatures, never recalculate old documents.
-    $saved=contratos_store_signed_pdf($file['tmp_name'],(int)$file['size'],$uuid,CONTRATOS_DIR,function()use($conecta,$client,$uuid,$selfieProof,$contactException){return contratos_save_history($conecta,$uuid,$client['login'],12,'assinatura digital',date('Y-m-d'),'PDF assinado e recebido pelo addon. '.($selfieProof['exception']?'Selfie sem detecção de rosto por liberação administrativa #'.$selfieProof['exception'].'.':'Presença de rosto verificada na selfie.').($contactException?' Contato dispensado por liberação administrativa #'.$contactException.'.':''));});
-    if($contactException){try{$s=$conecta->prepare('UPDATE addon_contratos_contact_exceptions SET consumed=UTC_TIMESTAMP() WHERE uuid=? AND consumed IS NULL');$s->bind_param('s',$uuid);$s->execute();$s->close();}catch(Throwable$error){error_log('[contratos] contact exception consumption failed: '.get_class($error));}}
-    if($selfieProof['exception']){try{$s=$conecta->prepare('UPDATE addon_contratos_selfie_exceptions SET consumed=UTC_TIMESTAMP() WHERE uuid=? AND consumed IS NULL');$s->bind_param('s',$uuid);$s->execute();$s->close();}catch(Throwable$error){error_log('[contratos] selfie exception consumption failed: '.get_class($error));}}
+    require_once __DIR__.'/functions/signature_completion.php';
+    $photoException=(int)$selfieProof['exception'];
+    $saved=contratos_store_signed_pdf($file['tmp_name'],(int)$file['size'],$uuid,CONTRATOS_DIR,
+        function() use ($conecta,$client,$uuid,$photoException,$contactException) {
+            try {
+                return contratos_finish_signature($conecta,$uuid,$client['login'],$contactException,$photoException,date('Y-m-d'));
+            } catch (Throwable $error) {
+                error_log('[contratos] assinatura pendente '.json_encode(array('uuid'=>$uuid,'contact'=>$contactException,'selfie'=>$photoException,'error'=>get_class($error))));
+                require_once __DIR__.'/functions/contract_catalog.php';
+                contratos_catalog_invalidate();
+                throw new DomainException('PDF preservado. O provedor precisa conferir o registro da assinatura. Não reenvie o documento.',409);
+            }
+        },null,array('contact'=>$contactException,'selfie'=>$photoException));
     require_once __DIR__.'/functions/contract_catalog.php';contratos_catalog_invalidate();
     contratos_public_start();unset($_SESSION['contratos_public_grants'][$token],$_SESSION['contratos_selfie_proofs'][$token]);$_SESSION['contrato_assinado']=true;session_write_close();
     http_response_code(201);echo json_encode(array('status'=>'success','message'=>'PDF recebido e histórico registrado.','size'=>$saved['size']));

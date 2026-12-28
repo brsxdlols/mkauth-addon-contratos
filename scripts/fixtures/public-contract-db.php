@@ -7,6 +7,7 @@ class PublicFixtureResult {
     function free(){}
 }
 class PublicFixtureStatement {
+    public $affected_rows=1;
     private $sql;private $parameters=array();private $db;
     function __construct($db,$sql){$this->db=$db;$this->sql=$sql;}
     function bind_param($types,&...$parameters){$this->parameters=&$parameters;return true;}
@@ -24,7 +25,7 @@ class PublicFixtureDb {
         if(strpos($sql,'addon_contratos_contact_exceptions')!==false){
             $path=dirname(CONTRACT_FIXTURE_STATE).'/contact-exceptions.json';$rows=is_file($path)?json_decode(file_get_contents($path),true):array();
             if(strpos($sql,'INSERT')===0){$rows[]=array('id'=>count($rows)+1,'uuid'=>$parameters[0],'token_hash'=>$parameters[1],'operator'=>$parameters[2],'expires'=>time()+86400,'revoked'=>false,'consumed'=>false);file_put_contents($path,json_encode($rows));return new PublicFixtureResult(array());}
-            if(strpos($sql,'UPDATE')===0){foreach($rows as&$row){if(strpos($sql,'SET revoked')!==false&&$row['uuid']===$parameters[1])$row['revoked']=true;if(strpos($sql,'SET consumed')!==false&&$row['uuid']===$parameters[0])$row['consumed']=true;}unset($row);file_put_contents($path,json_encode($rows));return new PublicFixtureResult(array());}
+            if(strpos($sql,'UPDATE')===0){foreach($rows as&$row){if(strpos($sql,'SET revoked')!==false&&$row['uuid']===$parameters[1])$row['revoked']=true;if(strpos($sql,'SET consumed')!==false&&$row['uuid']===$parameters[0]&&$row['id']===$parameters[1])$row['consumed']=true;}unset($row);file_put_contents($path,json_encode($rows));return new PublicFixtureResult(array());}
             $rows=array_values(array_filter($rows,function($row){return !$row['revoked']&&!$row['consumed']&&$row['expires']>time();}));
             if(strpos($sql,'e.token_hash=?')!==false){$rows=array_values(array_filter($rows,function($row)use($parameters){return hash_equals($row['token_hash'],$parameters[0]);}));$clients=json_decode(file_get_contents(CONTRACT_FIXTURE_STATE),true);foreach($rows as&$row){foreach($clients as$c)if($c['uuid_cliente']===$row['uuid'])$row['cpf_cnpj']=$c['cpf_cnpj'];$row['remaining']=$row['expires']-time();}unset($row);}
             else $rows=array_values(array_filter($rows,function($row)use($parameters){return $row['id']===(int)$parameters[0]&&$row['uuid']===$parameters[1];}));

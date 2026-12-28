@@ -51,7 +51,7 @@ function contratos_catalog_row($client,$attachment,$history,$base) {
     return array_merge($item,array('caminho_arquivo'=>'/admin/arquivos/'.rawurlencode($uuid).'/'.rawurlencode(basename($file)).'?v='.$timestamp.'-'.filesize($file),'data_criacao_formatada'=>$created->format('d/m/Y'),'data_expiracao_formatada'=>$status['key']==='attached'?'--':$end->format('d/m/Y'),'tempo_restante'=>$remaining,'dias_restantes_total'=>(int)$status['days'],'status_key'=>$status['key'],'status_color'=>$status['color'],'status_label'=>$status['label'],'fonte_vigencia'=>$source,'sort_end'=>$status['key']==='attached'?'9999-12-31':$end->format('Y-m-d')));
 }
 function contratos_catalog_load($db,$base,$groups=null) {
-    $directory=contratos_catalog_cache_directory();contratos_catalog_trim($directory);$key=hash('sha256',json_encode(array(date('Y-m-d'),$groups,realpath($base))));
+    $directory=contratos_catalog_cache_directory();contratos_catalog_trim($directory);$key=hash('sha256',json_encode(array('2.6.6',date('Y-m-d'),$groups,realpath($base))));
     $cache=$directory?$directory.'/'.$key.'.json':null;
     if ($cache && !is_link($cache) && is_file($cache) && time()-filemtime($cache)<45 && filesize($cache)<16*1024*1024) {
         $decoded=json_decode(file_get_contents($cache),true);
@@ -64,7 +64,7 @@ function contratos_catalog_load($db,$base,$groups=null) {
     while ($row=$q->fetch_assoc()) $attachments[$row['uuid_cliente']]=$row;
     $q->free();
     // One batch, no per-client history queries and no fallback to another UUID's login.
-    $q=$db->query('SELECT h.uuid_cliente,h.start_date,h.end_date FROM sis_contrato_historico h LEFT JOIN sis_contrato_historico newer ON newer.uuid_cliente=h.uuid_cliente AND (newer.end_date>h.end_date OR (newer.end_date=h.end_date AND newer.id>h.id)) WHERE newer.id IS NULL');
+    $q=$db->query('SELECT h.uuid_cliente,h.start_date,h.end_date FROM sis_contrato_historico h LEFT JOIN sis_contrato_historico newer ON newer.uuid_cliente=h.uuid_cliente AND newer.id>h.id WHERE newer.id IS NULL');
     if (!$q) throw new RuntimeException('History catalogue unavailable');
     while ($row=$q->fetch_assoc()) $history[$row['uuid_cliente']]=$row;
     $q->free();
