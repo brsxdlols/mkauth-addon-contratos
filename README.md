@@ -2,7 +2,7 @@
 
 Instalador automatizado do addon de assinatura e controle de contratos para MK Auth.
 
-Versão estável **2.6.8** (pacote **1.6.6**). O instalador verifica e ajusta as regras do AppArmor para o PHP Central em instalações e atualizações. Consulte as [notas da versão](docs/CHANGELOG-2.6.8.md).
+Versão estável **2.6.9** (pacote **1.6.7**). A atualização preserva proprietários, grupos e permissões do addon, inclusive da pasta de logs. Consulte as [notas da versão](docs/CHANGELOG-2.6.9.md).
 
 ## O que a instalação faz
 

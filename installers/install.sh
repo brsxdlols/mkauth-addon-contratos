@@ -91,6 +91,18 @@ else
     ADDON_JS="$ADDONS_DIR/addon.js"
 fi
 
+# Do not follow local links when merging files or applying metadata as root.
+[ ! -L "$TARGET_DIR" ] || fail "diretorio do addon e um link simbolico"
+if [ -d "$TARGET_DIR" ]; then
+    native="$TARGET_DIR/addons.class.php"
+    if [ -L "$native" ]; then
+        [ "$(readlink "$native")" = "$MKAUTH_ROOT/include/addons.inc.hhvm" ] && [ -f "$native" ] \
+            || fail "link nativo de addons.class.php invalido"
+    fi
+    special=$(find "$TARGET_DIR" ! -type d ! -type f ! \( -type l -path "$native" \) -print -quit)
+    [ -z "$special" ] || fail "link ou arquivo especial no addon; revise antes de atualizar"
+fi
+
 log "validando PHP do pacote"
 find "$SOURCE_DIR" -type f -name '*.php' -exec php -l {} \; >/dev/null
 php -l "$SCRIPT_DIR/update-addon-js.php" >/dev/null
@@ -125,6 +137,10 @@ find "$STAGE_DIR" -type f -exec chmod 0644 {} \;
 find "$STAGE_DIR" -type f -name '*.sh' -exec chmod 0755 {} \;
 chown -R www-data:www-data "$STAGE_DIR"
 
+# Defaults apply only to new paths. Existing logs are copied below.
+mkdir -p "$STAGE_DIR/logs"
+chmod 0775 "$STAGE_DIR/logs"
+
 # Keep local uploads and other unmanaged assets inside the addon as well.
 if [ -d "$TARGET_DIR" ]; then cp -an "$TARGET_DIR/." "$STAGE_DIR/"; fi
 # Preserve local paths, database configuration and diagnostic history on upgrades.
@@ -140,7 +156,20 @@ fi
 if [ -d "$TARGET_DIR" ]; then
     mv "$TARGET_DIR" "$BACKUP_DIR/previous-live-addon"
     MUTATED=1
-    cp -an "$BACKUP_DIR/previous-live-addon/." "$STAGE_DIR/"
+    previous="$BACKUP_DIR/previous-live-addon"
+    cp -an "$previous/." "$STAGE_DIR/"
+    # GNU cp copies permissions (including ACLs) and ownership, never old code.
+    # Do this before publishing the staged tree so failure restores the live copy.
+    log "preservando proprietarios, grupos e permissoes do addon"
+    if [ -L "$previous/addons.class.php" ]; then
+        # cp -a has preserved the native link. Never apply attributes through it.
+        [ -L "$STAGE_DIR/addons.class.php" ] && [ "$(readlink "$STAGE_DIR/addons.class.php")" = "$MKAUTH_ROOT/include/addons.inc.hhvm" ] || fail "link nativo nao preservado"
+        find "$previous" -mindepth 1 -maxdepth 1 ! -name addons.class.php -exec cp -R --attributes-only --preserve=mode,ownership -t "$STAGE_DIR" -- {} +
+        chown --reference="$previous" "$STAGE_DIR"
+        chmod --reference="$previous" "$STAGE_DIR"
+    else
+        cp -R --attributes-only --preserve=mode,ownership "$previous/." "$STAGE_DIR/"
+    fi
 fi
 MUTATED=1
 mv "$STAGE_DIR" "$TARGET_DIR"
@@ -167,9 +196,7 @@ fi
 mkdir -p "$SIGNATURE_BACKUP_DIR"
 chown www-data:www-data "$SIGNATURE_BACKUP_DIR"
 chmod 0700 "$SIGNATURE_BACKUP_DIR"
-mkdir -p "$TARGET_DIR/logs"
-chown -R www-data:www-data "$TARGET_DIR/logs"
-chmod 0775 "$TARGET_DIR/logs"
+[ -d "$TARGET_DIR/logs" ] || fail "diretorio de logs ausente"
 
 grep -q 'MKAUTH-CONTRATOS-MENU-BEGIN' "$ADDON_JS" || fail "atalho do menu nao foi gravado"
 [ -f "$TARGET_DIR/index.php" ] || fail "arquivo principal do addon nao foi instalado"
@@ -190,12 +217,12 @@ if [ "$MKAUTH_ROOT" = /opt/mk-auth ]; then
     if command -v python3 >/dev/null 2>&1; then
         python3 -I -B "$SCRIPT_DIR/apparmor.py" install "$BACKUP_DIR/apparmor"
     elif [ -e /sys/kernel/security/apparmor/profiles ] || grep -qs '^[Yy1]' /sys/module/apparmor/parameters/enabled; then
-        fail "AppArmor ativo exige Python 3 para validar a configuração"
+        fail "AppArmor ativo exige Python 3 para validar a configuraÃ§Ã£o"
     else
-        log "AppArmor não detectado e Python 3 ausente. Sem alterações de política."
+        log "AppArmor nÃ£o detectado e Python 3 ausente. Sem alteraÃ§Ãµes de polÃ­tica."
     fi
 else
-    log "Raiz alternativa: política AppArmor do sistema não alterada."
+    log "Raiz alternativa: polÃ­tica AppArmor do sistema nÃ£o alterada."
 fi
 if [ "$(cat "$BACKUP_DIR/addon-existed")" = "no" ]; then
     php "$SCRIPT_DIR/seed-contracts.php" "$TARGET_DIR" --first-install
