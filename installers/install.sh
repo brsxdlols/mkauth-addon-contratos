@@ -29,10 +29,14 @@ fail() {
 
 restore_on_error() {
     exit_code=$?
+    trap - EXIT HUP INT TERM
     if [ "$SUCCESS" -eq 1 ]; then
         return
     fi
 
+    if [ -f "$BACKUP_DIR/apparmor/pending" ]; then
+        python3 -I -B "$SCRIPT_DIR/apparmor.py" restore "$BACKUP_DIR/apparmor" || log "ERRO: confira o backup do AppArmor em $BACKUP_DIR"
+    fi
     if [ "$MUTATED" -eq 1 ] && [ -d "$BACKUP_DIR" ]; then
         printf '%s\n' "[contratos] A instalacao falhou; restaurando o backup..." >&2
 
@@ -50,6 +54,8 @@ restore_on_error() {
         if [ -f "$BACKUP_DIR/addon.js" ] && [ -f "$BACKUP_DIR/addon-js-path" ]; then
             addon_js_restore=$(cat "$BACKUP_DIR/addon-js-path")
             cp -a "$BACKUP_DIR/addon.js" "$addon_js_restore" 2>/dev/null || true
+        elif [ -f "$BACKUP_DIR/menu-created" ] && [ -f "$ADDON_JS" ]; then
+            mv "$ADDON_JS" "$BACKUP_DIR/menu-failed.js" || log "ERRO: conferir menu"
         fi
 
 
@@ -61,7 +67,8 @@ restore_on_error() {
 
     exit "$exit_code"
 }
-trap restore_on_error EXIT HUP INT TERM
+trap restore_on_error EXIT
+trap 'exit 1' HUP INT TERM
 
 [ "$(id -u)" -eq 0 ] || fail "execute como root"
 [ -d "$ADDONS_DIR" ] || fail "MK Auth nao encontrado em $MKAUTH_ROOT"
@@ -103,6 +110,8 @@ fi
 
 if [ -f "$ADDON_JS" ]; then
     cp -a "$ADDON_JS" "$BACKUP_DIR/addon.js"
+else
+    : > "$BACKUP_DIR/menu-created"
 fi
 
 log "preparando arquivos do addon"
@@ -175,13 +184,29 @@ grep -q 'MKAUTH-CONTRATOS-MENU-BEGIN' "$ADDON_JS" || fail "atalho do menu nao fo
 [ -w "$TARGET_DIR/logs" ] || fail "diretorio de diagnostico do envio sem permissao de escrita"
 [ -w "$SIGNATURE_BACKUP_DIR" ] || fail "diretorio de backup da assinatura sem permissao de escrita"
 
-ln -sfn "$BACKUP_DIR" "$BACKUP_ROOT/mkauth-addon-contratos-latest"
+# Never touch the host's policy when staging a different MK-AUTH root.
+if [ "$MKAUTH_ROOT" = /opt/mk-auth ]; then
+    log "verificando AppArmor para o PHP Central"
+    if command -v python3 >/dev/null 2>&1; then
+        python3 -I -B "$SCRIPT_DIR/apparmor.py" install "$BACKUP_DIR/apparmor"
+    elif [ -e /sys/kernel/security/apparmor/profiles ] || grep -qs '^[Yy1]' /sys/module/apparmor/parameters/enabled; then
+        fail "AppArmor ativo exige Python 3 para validar a configuração"
+    else
+        log "AppArmor não detectado e Python 3 ausente. Sem alterações de política."
+    fi
+else
+    log "Raiz alternativa: política AppArmor do sistema não alterada."
+fi
 if [ "$(cat "$BACKUP_DIR/addon-existed")" = "no" ]; then
     php "$SCRIPT_DIR/seed-contracts.php" "$TARGET_DIR" --first-install
 else
     php "$SCRIPT_DIR/seed-contracts.php" "$TARGET_DIR"
 fi
+ln -sfn "$BACKUP_DIR" "$BACKUP_ROOT/mkauth-addon-contratos-latest"
 SUCCESS=1
+if [ -f "$BACKUP_DIR/apparmor/pending" ]; then
+    mv "$BACKUP_DIR/apparmor/pending" "$BACKUP_DIR/apparmor/applied" || log "AVISO: confira o marcador do backup AppArmor."
+fi
 
 log "instalacao concluida com sucesso"
 log "addon: $TARGET_DIR"

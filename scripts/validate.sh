@@ -28,7 +28,7 @@ if command -v php >/dev/null 2>&1; then
         -type f -name '*.php' -exec php -l {} \; >/dev/null
 fi
 
-if command -v python3 >/dev/null 2>&1; then python3 "$REPOSITORY_DIR/scripts/test-public-contract-http.py"; python3 "$REPOSITORY_DIR/scripts/test-upload-concurrency.py"; fi
+if command -v python3 >/dev/null 2>&1; then python3 -B "$REPOSITORY_DIR/scripts/test-apparmor.py"; python3 "$REPOSITORY_DIR/scripts/test-public-contract-http.py"; python3 "$REPOSITORY_DIR/scripts/test-upload-concurrency.py"; fi
 
 if command -v node >/dev/null 2>&1; then node "$REPOSITORY_DIR/scripts/test-contract-browser-data.cjs"; fi
 

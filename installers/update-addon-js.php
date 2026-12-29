@@ -22,6 +22,7 @@ if ($content === false) {
     exit(1);
 }
 
+$original = $content;
 $managedPattern = '/' . preg_quote($begin, '/') . '.*?' . preg_quote($end, '/') . '\R*/s';
 $content = preg_replace($managedPattern, '', $content);
 
@@ -55,6 +56,12 @@ $block = <<<'JS'
 })();
 /* MKAUTH-CONTRATOS-MENU-END */
 JS;
+
+if (substr_count($original, $begin) === 1 && substr_count($original, $end) === 1
+    && strpos(str_replace("\r\n", "\n", $original), str_replace("\r\n", "\n", $block)) !== false
+    && strpos($content, 'addons/contratos') === false) {
+    exit(0);
+}
 
 $content = rtrim($content) . PHP_EOL . PHP_EOL . $block . PHP_EOL;
 $directory = dirname($path);

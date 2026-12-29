@@ -11,7 +11,7 @@ if (!isset($_SESSION['mka_logado']) && !isset($_SESSION['MKA_Logado'])) {
 // Verificar permissões do AppArmor
 require_once 'functions/verificar_apparmor.php';
 $diagnostico = verificarAppArmor();
-$apparmor_info = getAppArmorInfo();
+
 ?>
 <!DOCTYPE html>
 <html lang="pt-BR" class="has-navbar-fixed-top">
@@ -55,7 +55,7 @@ $apparmor_info = getAppArmorInfo();
 
             <?php if (!empty($diagnostico['comando_correcao'])): ?>
             <div class="diagnostico-comando">
-                <h3><i class="bi-terminal"></i> Comando de Correção</h3>
+                <h3><i class="bi-terminal"></i> Comando de diagnóstico</h3>
                 <div style="position: relative;">
                     <button id="btn-copiar" class="btn-copiar" onclick="copiarComando()">
                         <i class="bi-clipboard"></i>
@@ -68,29 +68,14 @@ $apparmor_info = getAppArmorInfo();
             </div>
 
             <div class="diagnostico-instrucoes">
-                <h4><i class="bi-lightbulb"></i> Como Aplicar a Correção</h4>
+                <h4><i class="bi-lightbulb"></i> Como executar o diagnóstico</h4>
                 <ol>
                     <li>Clique no botão <strong>"Copiar"</strong> acima para copiar o comando</li>
                     <li>Abra um terminal no servidor com acesso root</li>
                     <li>Cole e execute o comando copiado</li>
-                    <li>Aguarde a mensagem de sucesso</li>
+                    <li>Confira o resultado antes de solicitar o reparo</li>
                     <li>Clique em <strong>"Recarregar e Verificar"</strong> abaixo</li>
                 </ol>
-            </div>
-            <?php endif; ?>
-
-            <!-- Informações de Debug (apenas se AppArmor estiver ativo) -->
-            <?php if ($apparmor_info['ativo']): ?>
-            <div class="diagnostico-detalhes" style="margin-top: 2rem;">
-                <h3><i class="bi-bug"></i> Informações de Debug</h3>
-                <ul>
-                    <li>AppArmor: <?= $apparmor_info['ativo'] ? 'Ativo ⚠️' : 'Inativo' ?></li>
-                    <li>Perfil Central: <?= $apparmor_info['perfil_central'] ? 'Encontrado' : 'Não encontrado' ?></li>
-                    <li>Permissão Configurada: <?= $apparmor_info['tem_permissao'] ? 'Sim ✓' : 'Não ✗' ?></li>
-                    <?php if (!empty($apparmor_info['bloqueios_recentes'])): ?>
-                        <li>Bloqueios Recentes: <?= count($apparmor_info['bloqueios_recentes']) ?> encontrado(s)</li>
-                    <?php endif; ?>
-                </ul>
             </div>
             <?php endif; ?>
 
@@ -98,13 +83,13 @@ $apparmor_info = getAppArmorInfo();
             <!-- Tudo OK -->
             <div class="diagnostico-header">
                 <i class="bi-check-circle-fill diagnostico-sucesso-icon"></i>
-                <h1>Sistema Funcionando Corretamente</h1>
-                <p>Todas as permissões estão configuradas adequadamente</p>
+                <h1>Diretório de contratos acessível</h1>
+                <p>Verificação local do painel administrativo</p>
             </div>
 
             <div class="diagnostico-status sucesso">
                 <h2><i class="bi-check-circle"></i> <?= htmlspecialchars($diagnostico['mensagem'], ENT_QUOTES, 'UTF-8') ?></h2>
-                <p>O sistema está pronto para receber e armazenar contratos.</p>
+                <p>Para conferir o PHP Central, use o diagnóstico no pacote oficial em uma pasta administrativa privada.</p>
             </div>
 
             <div class="diagnostico-detalhes">
